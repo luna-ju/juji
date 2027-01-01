@@ -145,8 +145,7 @@ struct NoteEditorView: View {
                         .frame(minHeight: 220)
                         .scrollContentBackground(.hidden)
                         .padding(12)
-                        .background(Color(.secondarySystemGroupedBackground),
-                                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .noteSurface(cornerRadius: 16)
                         .overlay(alignment: .topLeading) {
                             if note.body.isEmpty {
                                 Text(scope == .privateNote ? "私密笔记，加密存储…" : "随手记点什么…")
@@ -279,8 +278,7 @@ struct NoteEditorView: View {
                             .foregroundStyle(.tertiary)
                     }
                     .padding(12)
-                    .background(Color(.secondarySystemGroupedBackground),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .noteSurface(cornerRadius: 12)
                 }
             }
         }
@@ -319,11 +317,14 @@ struct NoteEditorView: View {
         guard !items.isEmpty else { return }
         Task {
             for item in items {
+                guard let current = note, current.imageNames.count < 9 else { break }
                 if let data = try? await item.loadTransferable(type: Data.self),
-                   let name = store.saveImage(data: data, noteID: noteID),
+                   let name = await store.importImage(data: data, noteID: noteID),
                    var n = note {
                     n.imageNames.append(name)
                     store.update(n, scope: scope)
+                } else {
+                    showToast("图片未能加入，请重试")
                 }
             }
             pickerItems = []
@@ -376,8 +377,7 @@ struct NoteEditorView: View {
             .padding(.vertical, 6)
         }
         .padding(14)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .noteSurface(cornerRadius: 16)
     }
 
     private func todoTextBinding(id: UUID) -> Binding<String> {
@@ -436,9 +436,10 @@ struct NoteEditorView: View {
 
     private func toolBar(note: Note) -> some View {
         HStack(spacing: 4) {
-            PhotosPicker(selection: $pickerItems, maxSelectionCount: 9, matching: .images) {
+            PhotosPicker(selection: $pickerItems, maxSelectionCount: max(1, 9 - note.imageNames.count), matching: .images) {
                 toolIcon("photo", label: "插图片")
             }
+            .disabled(note.imageNames.count >= 9)
             .onChange(of: pickerItems) { _, items in
                 importImages(items)
             }
@@ -501,6 +502,8 @@ struct NoteEditorView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
     }
 
     /// 日记日期行（正文上方）：明确显示当前日期，点开弹窗改。
@@ -526,8 +529,7 @@ struct NoteEditorView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(Color(.secondarySystemGroupedBackground),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .noteSurface(cornerRadius: 16)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -553,6 +555,7 @@ struct NoteEditorView: View {
                            displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
+                    .accessibilityIdentifier("diaryDatePicker")
                 Button(role: .destructive) {
                     if var n = note {
                         n.isDiary = false
@@ -617,16 +620,37 @@ struct FullscreenImageView: View {
     @Environment(\.dismiss) private var dismiss
     let noteID: UUID
     let name: String
+    @State private var image: UIImage?
+    @State private var failed = false
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if let image = UIImage(contentsOfFile: store.imageURL(noteID: noteID, name: name).path) {
+            if let image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
+            } else if failed {
+                Text("图片无法读取，请返回后重试").foregroundStyle(.white)
+            } else {
+                ProgressView().tint(.white)
             }
         }
+        .task {
+            guard store.canReadImage(noteID: noteID) else { dismiss(); return }
+            let url = store.imageURL(noteID: noteID, name: name)
+            let identity = "\(noteID.uuidString)/\(name)"
+            let loaded = await Task.detached(priority: .userInitiated) {
+                (try? NoteStore.readImage(at: url, identity: identity)).flatMap { UIImage(data: $0) }
+            }.value
+            guard !Task.isCancelled, store.canReadImage(noteID: noteID) else { return }
+            image = loaded
+            failed = loaded == nil
+        }
+        .onChange(of: store.isPrivateUnlocked) { _, unlocked in
+            if !unlocked && store.note(id: noteID) == nil { image = nil; dismiss() }
+        }
+        .onDisappear { image = nil }
         .onTapGesture { dismiss() }
     }
 }
