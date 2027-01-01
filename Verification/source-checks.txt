@@ -1,0 +1,38 @@
+PASS Main Bundle ID retained
+PASS Probe excluded from build target
+PASS Version 0.5.0
+PASS Three distinct source build phases
+PASS Test sources excluded from App source phase
+PASS Unit tests included in test phase
+PASS UI tests included in test phase
+PASS Balanced structural tokens: ContentView.swift
+PASS Balanced structural tokens: ExportBackup.swift
+PASS Balanced structural tokens: GlassStyle.swift
+PASS Balanced structural tokens: JujiApp.swift
+PASS Balanced structural tokens: Models.swift
+PASS Balanced structural tokens: NoteEditorView.swift
+PASS Balanced structural tokens: NoteStore.swift
+PASS Balanced structural tokens: NotesView.swift
+PASS Balanced structural tokens: PrivateVault.swift
+PASS Balanced structural tokens: PrivateView.swift
+PASS Balanced structural tokens: Probes.swift
+PASS Balanced structural tokens: SearchView.swift
+PASS Balanced structural tokens: SettingsView.swift
+PASS Balanced structural tokens: Stats.swift
+PASS Balanced structural tokens: StatsView.swift
+PASS Balanced structural tokens: JujiTests.swift
+PASS Balanced structural tokens: JujiUITests.swift
+PASS XML parse: Info.plist
+PASS XML parse: Juji.xcscheme
+PASS Asset JSON parse: Assets.xcassets
+PASS Asset JSON parse: AppIcon.appiconset
+PASS Restore picker uses attached controller, copy mode, dismissal completion
+PASS Picker cancellation callback present
+PASS Picker selection callback present
+PASS Encrypted-image backup version declared
+PASS Simulator compilation precedes recording
+PASS Recording does not include recompilation
+PASS Fixed recording sleep removed
+Unit test functions: 21 (not executed here)
+UI test functions: 4 (not executed here)
+Completed 35 source checks. Xcode build and XCTest still required.
