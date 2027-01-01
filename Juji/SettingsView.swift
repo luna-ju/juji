@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 
 /// 设置页（M3）：资料卡（可编辑）+ 四项数据卡 + 统计入口 + 外观 +
-/// 导出 Markdown + 数据备份/恢复 + 私密说明 + 容器探针（保留）。
+/// 导出 Markdown + 数据备份/恢复 + 私密说明 + 恢复状态反馈。
 struct SettingsView: View {
     @EnvironmentObject private var store: NoteStore
 
@@ -10,9 +10,6 @@ struct SettingsView: View {
     @AppStorage("profile.signature") private var profileSignature = "随手记点什么"
     @AppStorage("app.appearance") private var appearance = "system"
 
-    @State private var faceIDResult = "尚未测试。点下面按钮，应弹出系统面容验证。"
-    @State private var fileResult = "尚未测试。点下面按钮，往 Documents 写一个测试文件。"
-    @State private var faceIDRunning = false
 
     @State private var avatarImage: UIImage?
     @State private var avatarPickerItem: PhotosPickerItem?
@@ -23,17 +20,17 @@ struct SettingsView: View {
     @State private var totalWordText = "计算中"
     @State private var shareFile: ShareFileItem?
     @State private var showBackupOptions = false
+    @State private var restoreRequest = 0
+    @State private var restoreStatus = ""
+    @State private var restoreBusy = false
+    @State private var restoreCandidate: RestoreCandidate?
 
     private var versionText: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "橘记 \(version)（\(build)）· M4 打磨"
+        return "橘记 \(version)（\(build)）· 本地记录"
     }
 
-    private var wordFingerprint: String {
-        let latest = store.notes.map { $0.updatedAt.timeIntervalSince1970 }.max() ?? 0
-        return "\(store.visibleNoteCount)-\(latest)"
-    }
 
     private var lastBackupText: String {
         let t = UserDefaults.standard.double(forKey: "backup.lastAt")
@@ -59,28 +56,8 @@ struct SettingsView: View {
                     backupCard
                     storageCard
                     privateInfoCard
-                    probeCard(
-                        title: "面容探针",
-                        subtitle: "测 LiveContainer 容器内 Face ID 能不能正常弹出",
-                        buttonTitle: faceIDRunning ? "验证中…" : "测试面容解锁",
-                        result: faceIDResult
-                    ) {
-                        guard !faceIDRunning else { return }
-                        faceIDRunning = true
-                        faceIDResult = "等待系统验证…"
-                        Probes.runFaceIDProbe { result in
-                            faceIDResult = result
-                            faceIDRunning = false
-                        }
-                    }
-                    probeCard(
-                        title: "文件探针",
-                        subtitle: "测文件 App 里能不能看到橘记的 Documents",
-                        buttonTitle: "写入测试文件",
-                        result: fileResult
-                    ) {
-                        fileResult = Probes.runFileProbe()
-                    }
+                    Text("独立实现 · 风格参考 Coda（Wow-CaiCai/Coda），未采用其代码或素材。")
+                        .font(.caption2).foregroundStyle(.tertiary)
                     Text(versionText)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -92,12 +69,56 @@ struct SettingsView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("设置")
             .tabTitleDisplayMode()
+            .background {
+                BackupPickerPresenter(request: restoreRequest, onPick: { url, name in
+                    prepareRestore(from: url, name: name)
+                }, onStatus: { restoreStatus = $0 })
+                .frame(width: 0, height: 0)
+            }
+            .sheet(item: $restoreCandidate) { candidate in
+                NavigationStack {
+                    VStack(alignment: .leading, spacing: 24) {
+                        Text(candidate.name).font(.headline)
+                        if let error = candidate.errorMessage {
+                            Text(error).foregroundStyle(.red)
+                            Text("现有数据未改动。")
+                        } else {
+                            Text(candidate.includesPrivate
+                                 ? "将覆盖普通笔记、统计及现有私密正文和图片。私密需备份原设备的密钥才能打开，换机可能无法解密。"
+                                 : "将覆盖普通笔记、图片和统计；现有私密笔记及图片会保留。")
+                            Button("覆盖恢复", role: .destructive) {
+                                performRestore(candidate.url)
+                                restoreCandidate = nil
+                            }.buttonStyle(.borderedProminent)
+                        }
+                        Spacer()
+                    }
+                    .padding(24)
+                    .navigationTitle(candidate.errorMessage == nil ? "从备份恢复？" : "无法恢复")
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(candidate.errorMessage == nil ? "取消" : "关闭") {
+                                if candidate.errorMessage == nil { restoreStatus = "已取消恢复，现有数据未改动。" }
+                                restoreCandidate = nil
+                            }
+                        }
+                    }
+                }
+                .presentationDetents([.medium, .large])
+                .onDisappear {
+                    try? FileManager.default.removeItem(at: candidate.url)
+                    if restoreStatus.hasPrefix("已选中") {
+                        restoreStatus = "已取消恢复，现有数据未改动。"
+                    }
+                }
+            }
             .onAppear { loadAvatar() }
-            .task(id: wordFingerprint) {
+            .task(id: store.notes.map(\.body)) {
                 let bodies = store.notes.filter { !$0.isEmptyContent }.map { $0.body }
                 let total = await Task.detached(priority: .userInitiated) {
                     bodies.reduce(0) { $0 + $1.filter { !$0.isWhitespace }.count }
                 }.value
+                guard !Task.isCancelled else { return }
                 totalWordText = "\(total)"
             }
             .onChange(of: avatarPickerItem) { _, item in
@@ -168,14 +189,13 @@ struct SettingsView: View {
                 draftSignature = profileSignature
                 showProfileEdit = true
             } label: {
-                Image(systemName: "pencil")
+                Image(systemName: "ellipsis")
                     .foregroundStyle(.secondary)
             }
             .accessibilityLabel("编辑资料")
         }
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
     }
 
     private var dataCards: some View {
@@ -203,8 +223,7 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .noteSurface(cornerRadius: 16)
     }
 
     private var statsEntry: some View {
@@ -231,8 +250,7 @@ struct SettingsView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
     }
 
     private var exportCard: some View {
@@ -258,13 +276,23 @@ struct SettingsView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
     }
 
     private var backupCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("数据备份", systemImage: "externaldrive.fill").font(.headline)
+            if !restoreStatus.isEmpty {
+                Text(restoreStatus).font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("restoreStatus")
+            }
+            if restoreBusy { ProgressView("正在校验备份…") }
+            if let incoming = store.incomingBackupURL {
+                Button("恢复收到的文件：\(incoming.lastPathComponent)") {
+                    prepareRestore(from: incoming, name: incoming.lastPathComponent, needsCopy: true)
+                }
+                .disabled(restoreBusy)
+            }
             Text("\(lastBackupText)。删除 App 或容器数据会丢全部笔记，备份文件请存到文件 App 或发给自己保管。")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -280,17 +308,7 @@ struct SettingsView: View {
                 }
                 .glassCapsule(interactive: true)
                 Button {
-                    // 0.4.4：选择文件恢复已实测通，点按钮直达文件选择器，
-                    // 不再弹恢复选项弹窗（扫描入口已去除）。
-                    // 原生模态呈现 picker；回调等 picker 关闭后才触发，
-                    // 覆盖确认/错误走 UIKit 原生弹窗必达。
-                    BackupPickerPresenter.present(
-                        onPick: { url, name in
-                            NativeAlert.confirmRestore(fileName: name) {
-                                performRestore(url)
-                            }
-                        },
-                        onFail: { message in NativeAlert.message(message) })
+                    restoreRequest += 1
                 } label: {
                     Text("从备份恢复")
                         .font(.body.weight(.medium))
@@ -299,12 +317,12 @@ struct SettingsView: View {
                         .padding(.vertical, 10)
                 }
                 .glassCapsule(interactive: true)
+                .disabled(restoreBusy)
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
     }
 
     private func rowLabel(icon: String, title: String, subtitle: String) -> some View {
@@ -320,8 +338,7 @@ struct SettingsView: View {
                 .foregroundStyle(.tertiary)
         }
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
     }
 
     // MARK: - 存储占用 / 清理（M4）
@@ -347,8 +364,7 @@ struct SettingsView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
         .onAppear { refreshStorage() }
     }
 
@@ -361,55 +377,19 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - 私密说明 / 探针
+    // MARK: - 私密说明
 
     private var privateInfoCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("私密笔记", systemImage: "lock.fill")
                 .font(.headline)
-            Text("私密笔记加密存储在本机，面容解锁才能查看，切后台自动锁定。备份可选含私密密文（密钥不进备份，换机可能打不开）；导出 Markdown 默认不含私密。复制的内容会留在剪贴板，用完请留意。")
+            Text("私密正文和图片加密存储在本机，面容解锁才能查看，切后台自动锁定。旧版图片在首次解锁或含私密备份前迁移。备份密钥不入包，换机可能打不开；导出默认不含私密。")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private func probeCard(
-        title: String,
-        subtitle: String,
-        buttonTitle: String,
-        result: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.headline)
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Button(action: action) {
-                Text(buttonTitle)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.blue)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
-            }
-            .glassCapsule(interactive: true)
-            Text(result)
-                .font(.footnote.monospaced())
-                .foregroundStyle(.primary)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
     }
 
     // MARK: - 动作
@@ -433,8 +413,7 @@ struct SettingsView: View {
     }
 
     private func performRestore(_ url: URL) {
-        // 覆盖确认走 UIKit 原生弹窗（NativeAlert），结果提示同样原生呈现，
-        // 绕开 SwiftUI 多 alert 同挂一处互相吞的坑（0.4.4 选文件无反应）。
+        // 从已校验的确认页提交；结果保留在恢复状态，不依赖全局 alert。
         let message: String
         do {
             message = try store.restoreBackup(from: url)
@@ -442,6 +421,38 @@ struct SettingsView: View {
         } catch {
             message = "恢复失败：\(error.localizedDescription)"
         }
-        NativeAlert.message(message)
+        restoreStatus = message
+    }
+
+    private func prepareRestore(from source: URL, name: String, needsCopy: Bool = false) {
+        guard !restoreBusy else { return }
+        restoreBusy = true
+        restoreStatus = "正在读取并校验「\(name)」…"
+        Task {
+            var ownedURL: URL? = needsCopy ? nil : source
+            do {
+                let local: URL
+                if needsCopy {
+                    local = try await Task.detached(priority: .userInitiated) { try BackupImport.copyToTemporary(source) }.value
+                } else { local = source }
+                ownedURL = local
+                let includesPrivate = try await Task.detached(priority: .userInitiated) {
+                    let entries = try BackupPackage.read(from: local)
+                    guard let raw = entries.first(where: { $0.path == "manifest.json" })?.data else {
+                        throw ZipArchive.ZipError.corrupt("manifest.json")
+                    }
+                    let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
+                    return try decoder.decode(BackupManifest.self, from: raw).includesPrivate
+                }.value
+                restoreCandidate = RestoreCandidate(url: local, name: name, includesPrivate: includesPrivate)
+                restoreStatus = "已选中「\(name)」，等待确认。"
+            } catch {
+                if let ownedURL { try? FileManager.default.removeItem(at: ownedURL) }
+                restoreStatus = "备份无效：\(error.localizedDescription)。现有数据未改动。"
+                restoreCandidate = RestoreCandidate(url: ownedURL ?? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+                                                    name: name, errorMessage: error.localizedDescription)
+            }
+            restoreBusy = false
+        }
     }
 }
