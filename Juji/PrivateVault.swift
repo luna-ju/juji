@@ -40,12 +40,65 @@ private struct PrivateLibrary: Codable {
 }
 
 enum PrivateVault {
+    private static let imageHeader = Data([0x4A, 0x55, 0x49, 0x4D, 1]) // JUIM v1
+
+    static func isEncryptedImage(_ data: Data) -> Bool {
+        data.starts(with: imageHeader.prefix(4))
+    }
+
+    static func encryptImage(_ data: Data, identity: String) throws -> Data {
+        // 与笔记共用原密钥；禁止在仅有图片时悄悄生成替代密钥。
+        let key = try loadKey(fileExists: true)
+        let sealed = try AES.GCM.seal(data, using: key, authenticating: Data(identity.utf8))
+        guard let combined = sealed.combined else { throw PrivateVaultError.encodeFailed }
+        return imageHeader + combined
+    }
+
+    static func decryptImage(_ data: Data, identity: String) throws -> Data {
+        guard data.starts(with: imageHeader) else { throw PrivateVaultError.badFormat }
+        let key = try loadKey(fileExists: true)
+        do {
+            let box = try AES.GCM.SealedBox(combined: data.dropFirst(imageHeader.count))
+            return try AES.GCM.open(box, using: key, authenticating: Data(identity.utf8))
+        } catch { throw PrivateVaultError.decryptFailed }
+    }
+
+    /// 原路径原子替换，名称/引用不变。每张独立可重试，无磁盘解密临时文件。
+    static func encryptImages(for notes: [Note], root: URL) throws {
+        for note in notes {
+            for name in note.imageNames {
+                guard !name.contains("/"), !name.contains("\\"), !name.contains("..") else {
+                    throw PrivateVaultError.badFormat
+                }
+                let url = root.appendingPathComponent(note.id.uuidString).appendingPathComponent(name)
+                // 缺图作为错误报告，不把未完成迁移说成成功。
+                let data = try Data(contentsOf: url)
+                let identity = "\(note.id.uuidString)/\(name)"
+                if isEncryptedImage(data) {
+                    _ = try decryptImage(data, identity: identity)
+                } else {
+                    let encrypted = try encryptImage(data, identity: identity)
+                    _ = try decryptImage(encrypted, identity: identity)
+                    try encrypted.write(to: url, options: [.atomic, .completeFileProtection])
+                }
+            }
+        }
+    }
     private static let magic: [UInt8] = [0x4A, 0x55, 0x4A, 0x49] // "JUJI"
     private static let formatVersion: UInt8 = 1
     private static let keychainService = "com.killerorange.juji.private"
     private static let keychainAccount = "private-notes-key-v1"
 
     // MARK: - 读写
+
+    static func validateNotesEnvelope(_ data: Data) throws {
+        guard data.count >= magic.count + 1 + 28,
+              Array(data.prefix(magic.count)) == magic else { throw PrivateVaultError.badFormat }
+        guard data[magic.count] == formatVersion else {
+            throw PrivateVaultError.unsupportedVersion(Int(data[magic.count]))
+        }
+        _ = try AES.GCM.SealedBox(combined: data.dropFirst(magic.count + 1))
+    }
 
     /// 文件不存在 = 还没有私密笔记，返回空数组（不生成密钥，等第一次保存）。
     static func loadNotes(from url: URL) throws -> [Note] {
