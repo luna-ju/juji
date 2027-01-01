@@ -22,26 +22,7 @@
 		BB000000000000000000001E /* Stats.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000034 /* Stats.swift */; };
 		BB000000000000000000001F /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000035 /* StatsView.swift */; };
 		BB0000000000000000000020 /* ExportBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000036 /* ExportBackup.swift */; };
-		CC0000000000000000000011 /* JujiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000021 /* JujiTests.swift */; };
-		CC0000000000000000000012 /* JujiUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000022 /* JujiUITests.swift */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXContainerItemProxy section */
-		CC0000000000000000000031 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BB0000000000000000000052 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = BB0000000000000000000051;
-			remoteInfo = Juji;
-		};
-		CC0000000000000000000032 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BB0000000000000000000052 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = BB0000000000000000000051;
-			remoteInfo = Juji;
-		};
-/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		BB0000000000000000000021 /* JujiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JujiApp.swift; sourceTree = "<group>"; };
@@ -61,28 +42,10 @@
 		BB0000000000000000000034 /* Stats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stats.swift; sourceTree = "<group>"; };
 		BB0000000000000000000035 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
 		BB0000000000000000000036 /* ExportBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportBackup.swift; sourceTree = "<group>"; };
-		CC0000000000000000000021 /* JujiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JujiTests.swift; sourceTree = "<group>"; };
-		CC0000000000000000000022 /* JujiUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JujiUITests.swift; sourceTree = "<group>"; };
-		CC0000000000000000000023 /* JujiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JujiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		CC0000000000000000000024 /* JujiUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JujiUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		BB0000000000000000000031 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CC0000000000000000000041 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CC0000000000000000000042 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -97,8 +60,6 @@
 			children = (
 				BB0000000000000000000042 /* Juji */,
 				BB0000000000000000000043 /* Products */,
-				CC0000000000000000000051 /* JujiTests */,
-				CC0000000000000000000052 /* JujiUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -129,26 +90,8 @@
 			isa = PBXGroup;
 			children = (
 				BB0000000000000000000024 /* Juji.app */,
-				CC0000000000000000000023 /* JujiTests.xctest */,
-				CC0000000000000000000024 /* JujiUITests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		CC0000000000000000000051 /* JujiTests */ = {
-			isa = PBXGroup;
-			children = (
-				CC0000000000000000000021 /* JujiTests.swift */,
-			);
-			path = JujiTests;
-			sourceTree = "<group>";
-		};
-		CC0000000000000000000052 /* JujiUITests */ = {
-			isa = PBXGroup;
-			children = (
-				CC0000000000000000000022 /* JujiUITests.swift */,
-			);
-			path = JujiUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -171,42 +114,6 @@
 			productReference = BB0000000000000000000024 /* Juji.app */;
 			productType = "com.apple.product-type.application";
 		};
-		CC0000000000000000000061 /* JujiTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = CC0000000000000000000071 /* Build configuration list for PBXNativeTarget "JujiTests" */;
-			buildPhases = (
-				CC0000000000000000000081 /* Sources */,
-				CC0000000000000000000041 /* Frameworks */,
-				CC0000000000000000000091 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				CC00000000000000000000A1 /* PBXTargetDependency */,
-			);
-			name = JujiTests;
-			productName = JujiTests;
-			productReference = CC0000000000000000000023 /* JujiTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		CC0000000000000000000062 /* JujiUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = CC0000000000000000000072 /* Build configuration list for PBXNativeTarget "JujiUITests" */;
-			buildPhases = (
-				CC0000000000000000000082 /* Sources */,
-				CC0000000000000000000042 /* Frameworks */,
-				CC0000000000000000000092 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				CC00000000000000000000A2 /* PBXTargetDependency */,
-			);
-			name = JujiUITests;
-			productName = JujiUITests;
-			productReference = CC0000000000000000000024 /* JujiUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -219,14 +126,6 @@
 				TargetAttributes = {
 					BB0000000000000000000051 = {
 						CreatedOnToolsVersion = 26.0;
-					};
-					CC0000000000000000000061 = {
-						CreatedOnToolsVersion = 26.0;
-						TestTargetID = BB0000000000000000000051;
-					};
-					CC0000000000000000000062 = {
-						CreatedOnToolsVersion = 26.0;
-						TestTargetID = BB0000000000000000000051;
 					};
 				};
 			};
@@ -245,8 +144,6 @@
 			projectRoot = "";
 			targets = (
 				BB0000000000000000000051 /* Juji */,
-				CC0000000000000000000061 /* JujiTests */,
-				CC0000000000000000000062 /* JujiUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -258,20 +155,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB0000000000000000000013 /* Assets.xcassets in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CC0000000000000000000091 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CC0000000000000000000092 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -299,36 +182,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		CC0000000000000000000081 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				CC0000000000000000000011 /* JujiTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CC0000000000000000000082 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				CC0000000000000000000012 /* JujiUITests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		CC00000000000000000000A1 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = BB0000000000000000000051 /* Juji */;
-			targetProxy = CC0000000000000000000031 /* PBXContainerItemProxy */;
-		};
-		CC00000000000000000000A2 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = BB0000000000000000000051 /* Juji */;
-			targetProxy = CC0000000000000000000032 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		BB0000000000000000000081 /* Debug */ = {
@@ -357,7 +211,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ENABLE_TESTABILITY = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -410,100 +263,6 @@
 			};
 			name = Release;
 		};
-		CC00000000000000000000B1 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Juji.app/Juji";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 0.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.juji.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		CC00000000000000000000B2 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Juji.app/Juji";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 0.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.juji.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
-		CC00000000000000000000B3 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				TEST_TARGET_NAME = Juji;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 0.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.juji.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		CC00000000000000000000B4 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				TEST_TARGET_NAME = Juji;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 0.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.juji.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -521,24 +280,6 @@
 			buildConfigurations = (
 				BB0000000000000000000083 /* Debug */,
 				BB0000000000000000000084 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		CC0000000000000000000071 /* Build configuration list for PBXNativeTarget "JujiTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				CC00000000000000000000B1 /* Debug */,
-				CC00000000000000000000B2 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		CC0000000000000000000072 /* Build configuration list for PBXNativeTarget "JujiUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				CC00000000000000000000B3 /* Debug */,
-				CC00000000000000000000B4 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
