@@ -11,6 +11,7 @@ final class NoteStore: ObservableObject {
     @Published var tags: [Tag] = []
     /// c 路恢复：onOpenURL 收到外部分享文件后的提示（ContentView 弹窗）。
     @Published var incomingBackupNotice: String?
+    @Published var incomingBackupURL: URL?
     /// 每日统计流水（M3，只记普通笔记；普通按编辑日，日记见 diaryStatEntries 分桶）
     @Published private(set) var statsDays: [DailyStat] = []
     /// 日记分桶记账：展示时从流水扣除原归属、按 diaryDate 加回，防双计
@@ -18,6 +19,8 @@ final class NoteStore: ObservableObject {
     private var countedCreationIDs: Set<UUID> = []
     /// 普通笔记在流水里的归属（标记日记时精确扣除用）
     private var noteContributions: [NoteStatContribution] = []
+    @Published private(set) var hasUnattributedHistory = false
+    private var attributionVersion = 2
 
     /// 展示用有效统计日（柱状图/本期字数/本期新建/记录天数/分享图统一口径）
     var effectiveStatsDays: [DailyStat] {
@@ -43,6 +46,9 @@ final class NoteStore: ObservableObject {
     var libraryURL: URL { documentsURL.appendingPathComponent("notes.json") }
     var imagesRootURL: URL { documentsURL.appendingPathComponent("images", isDirectory: true) }
     var privateURL: URL { documentsURL.appendingPathComponent("private.json.enc") }
+    var recoveryBlocked: Bool {
+        FileManager.default.fileExists(atPath: documentsURL.appendingPathComponent(".rollback").path)
+    }
 
     init(documentsURL: URL? = nil) {
         self.documentsURL = documentsURL
@@ -71,6 +77,7 @@ final class NoteStore: ObservableObject {
     var statsURL: URL { documentsURL.appendingPathComponent("stats.json") }
 
     private func load() {
+        guard !recoveryBlocked else { return }
         loadStats()
         guard let data = try? Data(contentsOf: libraryURL) else { return }
         let decoder = JSONDecoder()
@@ -91,18 +98,25 @@ final class NoteStore: ObservableObject {
         countedCreationIDs = Set(file.countedCreationIDs)
         diaryStatEntries = file.diaryEntries
         noteContributions = file.noteContributions
+        attributionVersion = file.attributionVersion
+        hasUnattributedHistory = file.hasUnattributedHistory
     }
 
     func saveStatsNow() {
-        let file = StatsFile(days: statsDays.sorted { $0.day < $1.day },
+        try? persistStatsNow()
+    }
+
+    private func persistStatsNow() throws {
+        guard !recoveryBlocked else { throw PrivateVaultError.writeFailed("需要检查回滚数据") }
+        var file = StatsFile(days: statsDays.sorted { $0.day < $1.day },
                              countedCreationIDs: Array(countedCreationIDs),
                              diaryEntries: diaryStatEntries,
                              noteContributions: noteContributions)
+        file.hasUnattributedHistory = hasUnattributedHistory
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(file) else { return }
-        try? data.write(to: statsURL, options: [.atomic])
+        try encoder.encode(file).write(to: statsURL, options: [.atomic])
     }
 
     // MARK: - 统计记账（普通按编辑日流水；日记按 diaryDate 虚拟分桶）
@@ -147,25 +161,17 @@ final class NoteStore: ObservableObject {
         }
     }
 
-    /// 为一篇日记建分桶条目：流水归属优先用归属记账精确扣除；
-    /// 记账缺失的历史部分（0.4.4 前写的）按当前字数估算归到创建日，
-    /// 展示扣除时钳制不为负。diaryWords 取字数与流水归属的较大者，
-    /// 保证删字不回扣的历史总量不丢。
+    /// 只移动有逐篇归属证据的流水；旧版未知归属保留原日，不猜测创建日。
     private func makeDiaryEntry(for note: Note) -> DiaryStatEntry {
-        var flowWords = noteContributions.first { $0.noteID == note.id }?.flowWordsByDay ?? [:]
+        let flowWords = noteContributions.first { $0.noteID == note.id }?.flowWordsByDay ?? [:]
         let attributed = flowWords.values.reduce(0, +)
-        if note.wordCount > attributed {
-            flowWords[StatsMath.dayKey(for: note.createdAt), default: 0]
-                += note.wordCount - attributed
-        }
+        if note.wordCount > attributed { hasUnattributedHistory = true }
         let flowCreatedDay = noteContributions.first { $0.noteID == note.id }?.flowCreatedDay
-            ?? (countedCreationIDs.contains(note.id)
-                ? StatsMath.dayKey(for: note.createdAt) : nil)
         return DiaryStatEntry(
             noteID: note.id,
             diaryDay: StatsMath.dayKey(for: note.diaryDate ?? note.createdAt),
-            diaryWords: max(note.wordCount, flowWords.values.reduce(0, +)),
-            diaryCreatedCount: note.isEmptyContent ? 0 : 1,
+            diaryWords: attributed,
+            diaryCreatedCount: flowCreatedDay == nil ? 0 : 1,
             flowWordsByDay: flowWords,
             flowCreatedDay: flowCreatedDay)
     }
@@ -204,6 +210,21 @@ final class NoteStore: ObservableObject {
     /// 已删/已转私密的条目不在普通列表里，保留冻结不回扣。
     private func reconcileDiaryStatEntries() {
         var changed = false
+        if attributionVersion < 2 {
+            // 移除旧版推算归属，保留已证实流水和日记期间的独立增量。
+            for i in diaryStatEntries.indices {
+                let known = noteContributions.first { $0.noteID == diaryStatEntries[i].noteID }
+                let words = known?.flowWordsByDay ?? [:]
+                let sum = words.values.reduce(0, +) + diaryStatEntries[i].diaryGainWordsByDay.values.reduce(0, +)
+                if diaryStatEntries[i].diaryWords != sum { hasUnattributedHistory = true }
+                diaryStatEntries[i].flowWordsByDay = words
+                diaryStatEntries[i].flowCreatedDay = known?.flowCreatedDay
+                diaryStatEntries[i].diaryWords = sum
+                diaryStatEntries[i].diaryCreatedCount = known?.flowCreatedDay != nil || diaryStatEntries[i].diaryCreatedFlowDay != nil ? 1 : 0
+            }
+            attributionVersion = 2
+            changed = true
+        }
         for note in notes {
             if note.isDiary {
                 let hadEntry = diaryStatEntries.contains { $0.noteID == note.id }
@@ -211,10 +232,6 @@ final class NoteStore: ObservableObject {
                 let day = StatsMath.dayKey(for: note.diaryDate ?? note.createdAt)
                 if diaryStatEntries[idx].diaryDay != day {
                     diaryStatEntries[idx].diaryDay = day
-                    changed = true
-                }
-                if diaryStatEntries[idx].diaryCreatedCount == 0 && !note.isEmptyContent {
-                    diaryStatEntries[idx].diaryCreatedCount = 1
                     changed = true
                 }
                 if !hadEntry { changed = true }
@@ -299,14 +316,29 @@ final class NoteStore: ObservableObject {
         flushPrivate()
     }
 
+    func prepareBackupData() throws {
+        saveTask?.cancel()
+        privateSaveTask?.cancel()
+        try persistNormalLibrary(NoteLibrary(notes: notes.filter { !$0.isEmptyContent }, tags: tags))
+        try persistStatsNow()
+        if privateLoaded && !savePrivateNow() {
+            throw PrivateVaultError.writeFailed(privateSaveError ?? "私密写入失败")
+        }
+    }
+
     private func saveNow() {
+        guard !recoveryBlocked else { return }
         let lib = NoteLibrary(notes: notes.filter { !$0.isEmptyContent }, tags: tags)
+        try? persistNormalLibrary(lib)
+        saveStatsNow()
+    }
+
+    private func persistNormalLibrary(_ lib: NoteLibrary) throws {
+        guard !recoveryBlocked else { throw PrivateVaultError.writeFailed("需要检查回滚数据") }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(lib) else { return }
-        try? data.write(to: libraryURL, options: [.atomic])
-        saveStatsNow()
+        try encoder.encode(lib).write(to: libraryURL, options: [.atomic])
     }
 
     // MARK: - 笔记操作
@@ -448,8 +480,9 @@ final class NoteStore: ObservableObject {
     func attemptLoadPrivate() {
         guard isPrivateUnlocked else { return }
         do {
-            privateNotes = try PrivateVault.loadNotes(from: privateURL)
-                .filter { !$0.isEmptyContent }
+            let loaded = try PrivateVault.loadNotes(from: privateURL).filter { !$0.isEmptyContent }
+            try PrivateVault.encryptImages(for: loaded, root: imagesRootURL)
+            privateNotes = loaded
             privateLoaded = true
             privateLoadError = nil
         } catch {
@@ -462,6 +495,7 @@ final class NoteStore: ObservableObject {
     /// 锁定：先落盘，再清内存。切后台、切走私密栏、手动锁定都走这里。
     func lockPrivate() {
         flushPrivate()
+        ThumbnailCache.shared.removeAll()
         privateNotes = []
         isPrivateUnlocked = false
         privateLoaded = false
@@ -486,7 +520,7 @@ final class NoteStore: ObservableObject {
     /// 只有本次已成功解密才允许写私密文件，防止错误状态下覆盖原文件。
     @discardableResult
     private func savePrivateNow() -> Bool {
-        guard privateLoaded else { return false }
+        guard privateLoaded, !recoveryBlocked else { return false }
         do {
             try PrivateVault.saveNotes(privateNotes.filter { !$0.isEmptyContent },
                                        to: privateURL)
@@ -543,6 +577,15 @@ final class NoteStore: ObservableObject {
     // 顺序原则：目标文件先写成功，再从来源移除；中途崩溃最坏是两边各一份，不丢数据。
     // 图片目录按 noteID 存放、与普通/私密无关，转入转出不搬文件，引用保持一致。
 
+    private func matchesStoredNote(_ lhs: Note, _ rhs: Note) -> Bool {
+        // ISO8601 落盘会舍去子秒，不能直接拿解码后的 Date 做内存 Equatable 比较。
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        guard let left = try? encoder.encode(lhs), let right = try? encoder.encode(rhs) else { return false }
+        return left == right
+    }
+
     /// 普通 → 私密。私密未解锁时直接解密磁盘文件追加后重新加密，不驻留内存。
     /// 返回 nil 表示成功，否则为可直接显示的错误文案。
     func transferToPrivate(id: UUID) -> String? {
@@ -550,12 +593,13 @@ final class NoteStore: ObservableObject {
             return "这篇笔记是空的，不用转私密。"
         }
         if privateLoaded {
-            guard !privateNotes.contains(where: { $0.id == id }) else {
-                return "这篇已经在私密里了。"
+            if let existing = privateNotes.first(where: { $0.id == id }), !matchesStoredNote(existing, note) {
+                return "私密里有同 ID 的不同内容，已保留两边，请先核对。"
             }
-            privateNotes.insert(note, at: 0)
+            let alreadyStored = privateNotes.contains { $0.id == id }
+            if !alreadyStored { privateNotes.insert(note, at: 0) }
             guard savePrivateNow() else {
-                privateNotes.removeAll { $0.id == id }
+                if !alreadyStored { privateNotes.removeAll { $0.id == id } }
                 return privateSaveError ?? "转入私密失败，笔记仍在普通列表。"
             }
         } else if isPrivateUnlocked {
@@ -564,17 +608,27 @@ final class NoteStore: ObservableObject {
         } else {
             do {
                 var diskNotes = try PrivateVault.loadNotes(from: privateURL)
-                guard !diskNotes.contains(where: { $0.id == id }) else {
-                    return "这篇已经在私密里了。"
+                if let existing = diskNotes.first(where: { $0.id == id }), !matchesStoredNote(existing, note) {
+                    return "私密里有同 ID 的不同内容，已保留两边，请先核对。"
                 }
-                diskNotes.insert(note, at: 0)
+                if !diskNotes.contains(where: { $0.id == id }) { diskNotes.insert(note, at: 0) }
                 try PrivateVault.saveNotes(diskNotes, to: privateURL)
             } catch {
                 return error.localizedDescription
             }
         }
+        do {
+            try PrivateVault.encryptImages(for: [note], root: imagesRootURL)
+            ThumbnailCache.shared.removeAll()
+        } catch {
+            return "私密正文已保存，图片加密未完成；普通原件暂保留，请重试：\(error.localizedDescription)"
+        }
+        let remaining = notes.filter { $0.id != id && !$0.isEmptyContent }
+        do { try persistNormalLibrary(NoteLibrary(notes: remaining, tags: tags)) }
+        catch { return "私密副本已保存，普通原件移除失败，已保留两边：\(error.localizedDescription)" }
+        saveTask?.cancel()
         notes.removeAll { $0.id == id }
-        flush()
+        saveStatsNow()
         return nil
     }
 
@@ -586,8 +640,14 @@ final class NoteStore: ObservableObject {
         guard !notes.contains(where: { $0.id == id }) else {
             return "普通列表里已经有这篇了。"
         }
+        // 先确认所有图片可解密，再转出；图片暂保持密文，提交成功后才解密落盘。
+        do {
+            for name in note.imageNames { _ = try imageData(noteID: id, name: name) }
+        } catch { return "图片无法读取，未转出：\(error.localizedDescription)" }
+        do { try persistNormalLibrary(NoteLibrary(notes: [note] + notes.filter { !$0.isEmptyContent }, tags: tags)) }
+        catch { return "普通笔记写入失败，私密原件保留：\(error.localizedDescription)" }
+        saveTask?.cancel()
         notes.insert(note, at: 0)
-        flush()
         privateNotes.removeAll { $0.id == id }
         guard savePrivateNow() else {
             // 私密文件没写成：回滚两边，保持原样
@@ -596,10 +656,21 @@ final class NoteStore: ObservableObject {
             privateNotes.insert(note, at: 0)
             return privateSaveError ?? "转出失败，笔记仍在私密里。"
         }
+        // 普通笔记读取支持密文，解密落盘失败也不丢图；下次查看仍可读。
+        var imageConversionFailed = false
+        for name in note.imageNames {
+            do {
+                let data = try imageData(noteID: id, name: name)
+                try data.write(to: imageURL(noteID: id, name: name), options: [.atomic])
+            } catch { imageConversionFailed = true }
+        }
         // 转回普通成功后对齐分桶：日记同步 diaryDate，
         // 私密期间取消标记的增量落回流水
         reconcileDiaryStatEntries()
         flush()
+        if imageConversionFailed {
+            return "笔记已转回普通，部分图片解除加密写入未完成；仍可凭本机密钥查看，导出备份会按普通图片处理。请保留原密钥。"
+        }
         return nil
     }
 
@@ -625,10 +696,6 @@ final class NoteStore: ObservableObject {
             // 统计柱子随日记日期移动：同步分桶日（flush 内 saveStatsNow 落盘）
             let entryIdx = ensureDiaryEntry(for: notes[idx])
             diaryStatEntries[entryIdx].diaryDay = StatsMath.dayKey(for: date)
-            if diaryStatEntries[entryIdx].diaryCreatedCount == 0
-                && !notes[idx].isEmptyContent {
-                diaryStatEntries[entryIdx].diaryCreatedCount = 1
-            }
             flush()
         case .privateNote:
             guard privateLoaded,
@@ -704,16 +771,62 @@ final class NoteStore: ObservableObject {
         imageDir(noteID: noteID).appendingPathComponent(name)
     }
 
+    func canReadImage(noteID: UUID) -> Bool {
+        notes.contains { $0.id == noteID } || (privateLoaded && privateNotes.contains { $0.id == noteID })
+    }
+
+    func imageData(noteID: UUID, name: String) throws -> Data {
+        guard canReadImage(noteID: noteID) else { throw PrivateVaultError.keyMissing }
+        return try Self.readImage(at: imageURL(noteID: noteID, name: name), identity: "\(noteID.uuidString)/\(name)")
+    }
+
+    nonisolated static func readImage(at url: URL, identity: String) throws -> Data {
+        let data = try Data(contentsOf: url)
+        if PrivateVault.isEncryptedImage(data) { return try PrivateVault.decryptImage(data, identity: identity) }
+        return data
+    }
+
+    func migratePrivateImages() throws {
+        guard !recoveryBlocked else { throw PrivateVaultError.writeFailed("需要先恢复回滚数据") }
+        let stored = try PrivateVault.loadNotes(from: privateURL)
+        try PrivateVault.encryptImages(for: stored, root: imagesRootURL)
+        ThumbnailCache.shared.removeAll()
+    }
+
     /// 入库即压缩：长边 ≤2048、JPEG 0.8（规格 §7）。返回文件名。
     func saveImage(data: Data, noteID: UUID) -> String? {
-        guard let image = UIImage(data: data) else { return nil }
-        let resized = Self.resized(image, maxLongEdge: 2048)
-        guard let jpeg = resized.jpegData(compressionQuality: 0.8) else { return nil }
+        guard let jpeg = Self.prepareImageData(data) else { return nil }
+        return savePreparedImage(jpeg, noteID: noteID)
+    }
+
+    func importImage(data: Data, noteID: UUID) async -> String? {
+        let jpeg = await Task.detached(priority: .userInitiated) { Self.prepareImageData(data) }.value
+        guard !Task.isCancelled, let jpeg else { return nil }
+        return savePreparedImage(jpeg, noteID: noteID)
+    }
+
+    nonisolated static func prepareImageData(_ data: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 2048,
+              ] as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg).jpegData(compressionQuality: 0.8)
+    }
+
+    private func savePreparedImage(_ jpeg: Data, noteID: UUID) -> String? {
+        guard canReadImage(noteID: noteID) else { return nil }
         let dir = imageDir(noteID: noteID)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let name = UUID().uuidString + ".jpg"
         do {
-            try jpeg.write(to: dir.appendingPathComponent(name), options: [.atomic])
+            let isPrivate = privateNotes.contains { $0.id == noteID }
+            if isPrivate { guard savePrivateNow() else { return nil } }
+            let payload: Data
+            if isPrivate { payload = try PrivateVault.encryptImage(jpeg, identity: "\(noteID.uuidString)/\(name)") }
+            else { payload = jpeg }
+            try payload.write(to: dir.appendingPathComponent(name), options: [.atomic, .completeFileProtection])
             return name
         } catch {
             return nil
@@ -722,30 +835,35 @@ final class NoteStore: ObservableObject {
 
     func deleteImage(noteID: UUID, name: String) {
         try? FileManager.default.removeItem(at: imageURL(noteID: noteID, name: name))
-        ThumbnailCache.shared.remove(key: "\(noteID.uuidString)/\(name)")
+        ThumbnailCache.shared.removeAll()
     }
 
-    private static func resized(_ image: UIImage, maxLongEdge: CGFloat) -> UIImage {
-        let size = image.size
-        let longEdge = max(size.width, size.height)
-        guard longEdge > maxLongEdge, longEdge > 0 else { return image }
-        let scale = maxLongEdge / longEdge
-        let newSize = CGSize(width: size.width * scale, height: size.height * scale)
-        let renderer = UIGraphicsImageRenderer(size: newSize)
-        return renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: newSize)) }
-    }
 }
 
 /// 缩略图降采样缓存：列表滚动不反复解码原图。
 final class ThumbnailCache {
     static let shared = ThumbnailCache()
     private let cache = NSCache<NSString, UIImage>()
+    private let lock = NSLock()
+    private var generation = 0
+    init() { cache.totalCostLimit = 24 * 1024 * 1024 }
+    func removeAll() {
+        lock.lock()
+        generation += 1
+        cache.removeAllObjects()
+        lock.unlock()
+    }
 
     func remove(key: String) { cache.removeObject(forKey: key as NSString) }
 
-    func thumbnail(url: URL, key: String, maxPixel: CGFloat) -> UIImage? {
-        if let cached = cache.object(forKey: key as NSString) { return cached }
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    func thumbnail(url: URL, key: String, maxPixel: CGFloat, cacheAllowed: Bool = true) -> UIImage? {
+        lock.lock()
+        let token = generation
+        lock.unlock()
+        let cacheKey = "\(key)@\(Int(maxPixel))" as NSString
+        if cacheAllowed, let cached = cache.object(forKey: cacheKey) { return cached }
+        guard let data = try? NoteStore.readImage(at: url, identity: key),
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -755,7 +873,9 @@ final class ThumbnailCache {
             return nil
         }
         let image = UIImage(cgImage: cg)
-        cache.setObject(image, forKey: key as NSString)
+        lock.lock()
+        if cacheAllowed && token == generation { cache.setObject(image, forKey: cacheKey, cost: cg.bytesPerRow * cg.height) }
+        lock.unlock()
         return image
     }
 }
@@ -771,6 +891,8 @@ extension NoteStore {
         diaryStatEntries = []
         countedCreationIDs = []
         noteContributions = []
+        attributionVersion = 2
+        hasUnattributedHistory = false
         load()
     }
 }
