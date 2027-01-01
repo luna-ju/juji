@@ -1,0 +1,5 @@
+PASS bash -n workflow run block 0
+PASS bash -n workflow run block 1
+PASS bash -n workflow run block 2
+PASS bash -n workflow run block 3
+PASS bash -n workflow run block 4
