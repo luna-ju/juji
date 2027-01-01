@@ -55,6 +55,8 @@ struct NoteStatContribution: Codable, Equatable {
 
 /// stats.json 整体结构。
 struct StatsFile: Codable {
+    var attributionVersion: Int = 2
+    var hasUnattributedHistory: Bool = false
     var days: [DailyStat] = []
     /// 已计入「新建」的笔记 ID，防止清空重写重复计数
     var countedCreationIDs: [UUID] = []
@@ -75,6 +77,8 @@ struct StatsFile: Codable {
     /// 旧版 stats.json 缺新字段时按空数组解码，不丢已有流水。
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        attributionVersion = try c.decodeIfPresent(Int.self, forKey: .attributionVersion) ?? 1
+        hasUnattributedHistory = try c.decodeIfPresent(Bool.self, forKey: .hasUnattributedHistory) ?? false
         days = try c.decodeIfPresent([DailyStat].self, forKey: .days) ?? []
         countedCreationIDs = try c.decodeIfPresent([UUID].self, forKey: .countedCreationIDs) ?? []
         diaryEntries = try c.decodeIfPresent([DiaryStatEntry].self, forKey: .diaryEntries) ?? []
@@ -94,6 +98,11 @@ enum StatsRange: String, CaseIterable {
         case .all: return "全部"
         }
     }
+}
+
+struct StatsInput: Equatable {
+    let days: [DailyStat]
+    let entries: [DiaryStatEntry]
 }
 
 /// 柱状图一根柱子。
@@ -155,7 +164,7 @@ enum StatsMath {
         switch range {
         case .day:
             let f = DateFormatter(); f.locale = Locale(identifier: "zh_CN"); f.dateFormat = "M月d日"
-            return [StatBar(id: 0, label: "今日", detailLabel: f.string(from: interval.start),
+            return [StatBar(id: 0, label: f.string(from: interval.start), detailLabel: f.string(from: interval.start),
                             words: words(on: interval.start))]
         case .week, .month:
             var result: [StatBar] = []
@@ -178,7 +187,7 @@ enum StatsMath {
             var sums: [Int: Int] = [:]
             for stat in days {
                 guard let date = date(fromDayKey: stat.day, calendar: calendar),
-                      interval.contains(date) else { continue }
+                      date >= interval.start && date < interval.end else { continue }
                 sums[calendar.component(.month, from: date), default: 0] += stat.wordDelta
             }
             return (1...12).map {
@@ -204,7 +213,7 @@ enum StatsMath {
                            calendar: Calendar = .current) -> Int {
         days.reduce(0) { sum, stat in
             guard let date = date(fromDayKey: stat.day, calendar: calendar),
-                  interval.contains(date) else { return sum }
+                  date >= interval.start && date < interval.end else { return sum }
             return sum + stat.wordDelta
         }
     }
@@ -213,7 +222,7 @@ enum StatsMath {
                              calendar: Calendar = .current) -> Int {
         days.reduce(0) { sum, stat in
             guard let date = date(fromDayKey: stat.day, calendar: calendar),
-                  interval.contains(date) else { return sum }
+                  date >= interval.start && date < interval.end else { return sum }
             return sum + stat.createdCount
         }
     }
