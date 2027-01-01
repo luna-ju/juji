@@ -1,12 +1,11 @@
 # 橘记 Codemagic 构建（2027-01-02 起改用 Codemagic，GitHub Actions 不再触发）
-# 顺序照原 workflow：先打包未签名 IPA 并校验，再模拟器自动测试（截图+录屏）；
-# 测试失败构建变红、产物（IPA/截图/日志/录屏/xcresult）仍保留。
+# 用户原话「自动测试不要做」：不跑模拟器自动测试，
+# 只做校验（Bundle ID / Probes 不在工程）+ Release 未签名打包 IPA + 校验 + SHA256。
 # tag（v*）自动触发；main 日常构建在 Codemagic 页面手动触发，避免每次推送耗额度。
-# GitHub Release 发布不在此做（无 GitHub 令牌）：测试全绿后由 Luna 取 IPA 再发版，
-# 测试不过不发版。
+# GitHub Release 发布不在此做（无 GitHub 令牌）：构建成功后由 Luna 取 IPA 再发版。
 workflows:
   juji-unsigned-ios:
-    name: Juji - unsigned IPA + simulator tests
+    name: Juji - unsigned IPA
     instance_type: mac_mini_m2
     max_build_duration: 60
     triggering:
@@ -35,7 +34,7 @@ workflows:
           grep -q "PRODUCT_BUNDLE_IDENTIFIER = $EXPECTED_BUNDLE_ID;" Juji.xcodeproj/project.pbxproj
           # Probes.swift 已移出工程引用，不得进正式包
           ! grep -q "Probes.swift" Juji.xcodeproj/project.pbxproj
-      - name: Build Release unsigned and package IPA (before tests)
+      - name: Build Release unsigned and package IPA
         script: |
           set -euo pipefail
           xcodebuild build \
@@ -83,58 +82,7 @@ workflows:
           print(json.dumps(report, indent=2))
           PY
           (cd output && /usr/bin/shasum -a 256 Juji-unsigned.ipa > Juji-unsigned.ipa.sha256)
-      - name: Simulator tests with screenshots and recording
-        script: |
-          set -o pipefail
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          data=json.load(sys.stdin)
-          for runtime, devices in data['devices'].items():
-              if 'iOS' not in runtime: continue
-              for d in devices:
-                  if d.get('isAvailable') and 'iPhone' in d['name']:
-                      print(d['udid']); raise SystemExit
-          ")
-          echo "Simulator UDID: $UDID"
-          test -n "$UDID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b || true
-          # 先编译测试包，录屏只录测试运行本身（照 0.5.0 workflow 改进）
-          xcodebuild build-for-testing \
-            -project Juji.xcodeproj \
-            -scheme Juji \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            -derivedDataPath "$CM_BUILD_DIR/build-test" \
-            2>&1 | tee output/test-build.log
-          xcrun simctl io "$UDID" recordVideo --codec=h264 --force output/ui-test-recording.mp4 &
-          echo $! > record.pid
-          set +e
-          xcodebuild test-without-building \
-            -project Juji.xcodeproj \
-            -scheme Juji \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            -derivedDataPath "$CM_BUILD_DIR/build-test" \
-            -resultBundlePath "$CM_BUILD_DIR/output/TestResults.xcresult" \
-            2>&1 | tee output/test.log
-          TEST_STATUS=${PIPESTATUS[0]}
-          set -e
-          kill -INT "$(cat record.pid)" || true
-          wait "$(cat record.pid)" || true
-          ls -lh output/ui-test-recording.mp4 || echo "录屏文件未生成"
-          mkdir -p output/screenshots
-          xcrun xcresulttool export attachments \
-            --path "$CM_BUILD_DIR/output/TestResults.xcresult" \
-            --output-path output/screenshots || echo "截图导出失败，xcresult 里仍有附件"
-          ls -R output/screenshots || true
-          echo "TEST_STATUS=$TEST_STATUS" | tee output/diagnostics/test-status.txt
-          # 测试失败让构建变红；IPA 与测试产物已在 output/，靠 artifacts 保留
-          exit $TEST_STATUS
     artifacts:
       - output/Juji-unsigned.ipa
       - output/Juji-unsigned.ipa.sha256
-      - output/TestResults.xcresult
-      - output/screenshots/**
-      - output/ui-test-recording.mp4
-      - output/test.log
-      - output/test-build.log
       - output/diagnostics/**
