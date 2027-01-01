@@ -251,8 +251,7 @@ struct NoteCardView: View {
             }
         }
         .padding(14)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .noteSurface(cornerRadius: 16)
     }
 
     private var metaRow: some View {
@@ -316,13 +315,21 @@ struct NoteThumbnail: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .task(id: name) {
+        .task(id: "\(noteID)/\(name)/\(store.isPrivateUnlocked)") {
+            image = nil
+            guard store.canReadImage(noteID: noteID) else { return }
             let url = store.imageURL(noteID: noteID, name: name)
             let key = "\(noteID.uuidString)/\(name)"
             let maxPixel = size * 3
-            image = await Task.detached(priority: .userInitiated) {
-                ThumbnailCache.shared.thumbnail(url: url, key: key, maxPixel: maxPixel)
+            let cacheAllowed = store.note(id: noteID) != nil
+            let loaded = await Task.detached(priority: .userInitiated) {
+                ThumbnailCache.shared.thumbnail(url: url, key: key, maxPixel: maxPixel, cacheAllowed: cacheAllowed)
             }.value
+            guard !Task.isCancelled, store.canReadImage(noteID: noteID) else { return }
+            image = loaded
+        }
+        .onChange(of: store.isPrivateUnlocked) { _, unlocked in
+            if !unlocked && store.note(id: noteID) == nil { image = nil }
         }
     }
 }
