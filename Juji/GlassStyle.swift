@@ -8,12 +8,14 @@ extension View {
         self
             .glassEffect(
                 (interactive ? Glass.regular.interactive() : Glass.regular)
-                    .tint(Color.primary.opacity(0.08)),
+                    .tint(Color.blue.opacity(0.035)),
                 in: shape)
             .overlay {
-                shape.stroke(Color.primary.opacity(0.14), lineWidth: 0.75)
+                shape.stroke(LinearGradient(colors: [.white.opacity(0.65), .blue.opacity(0.12)],
+                                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.6)
+                    .allowsHitTesting(false)
             }
-            .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
+            .shadow(color: Color.blue.opacity(0.07), radius: 7, y: 3)
     }
 
     func glassCapsule(interactive: Bool = false) -> some View {
@@ -45,6 +47,18 @@ extension View {
     /// Tab 页大标题（照橘听/橘读）：iOS 26 inlineLarge 紧贴状态栏下方。
     func tabTitleDisplayMode() -> some View {
         self.toolbarTitleDisplayMode(.inlineLarge)
+    }
+
+    /// 自写白卡样式：细边缘与浅投影，正文不叠加动态玻璃采样。
+    func noteSurface(cornerRadius: CGFloat = 20) -> some View {
+        background(Color(.secondarySystemGroupedBackground),
+                   in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Color.blue.opacity(0.07), lineWidth: 0.7)
+                    .allowsHitTesting(false)
+            }
+            .shadow(color: Color.black.opacity(0.025), radius: 10, y: 4)
     }
 }
 
