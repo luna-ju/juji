@@ -49,7 +49,7 @@ jobs:
           retention-days: 14
 
       # 2027-01-02 用户拍板关闭全部自动测试：构建只打包 IPA + tag 发版，
-      # 不跑模拟器测试、发版无测试门禁，用户实测为准。测试代码保留未删。
+      # 不跑模拟器测试、发版无测试门禁，用户实测为准。
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
