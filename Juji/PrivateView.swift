@@ -82,6 +82,9 @@ struct PrivateView: View {
             .navigationDestination(for: UUID.self) { id in
                 NoteEditorView(noteID: id, scope: .privateNote)
             }
+            .onChange(of: store.isPrivateUnlocked) { _, unlocked in
+                if !unlocked { path = [] }
+            }
             .onChange(of: path) { _, newPath in
                 if newPath.isEmpty {
                     store.cleanupEmptyNotes(scope: .privateNote)
@@ -152,6 +155,8 @@ struct PrivateView: View {
             Image(systemName: "lock.fill")
                 .font(.system(size: 44, weight: .light))
                 .foregroundStyle(.blue.opacity(0.55))
+                .frame(width: 96, height: 96)
+                .background(Color.blue.opacity(0.07), in: Circle())
             Text("私密笔记")
                 .font(.title3.weight(.semibold))
             Text("面容解锁后查看\n内容加密存储在本机")
