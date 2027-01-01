@@ -62,4 +62,61 @@ final class JujiUITests: XCTestCase {
                       "统计页未出现")
         screenshot("06-stats")
     }
+
+    private func createNote(_ text: String) {
+        let add = app.buttons["newNoteButton"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let editor = app.textViews["noteBodyEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.tap()
+        editor.typeText(text)
+    }
+
+    func testSearchFindsNewNote() {
+        let text = "Search-\(UUID().uuidString.prefix(8))"
+        createNote(text)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons.element(boundBy: 3).tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText(text)
+        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 10))
+        screenshot("search-result")
+    }
+
+    func testDiaryDateSheetConfirmAndRemove() {
+        createNote("Diary-UI-\(UUID().uuidString.prefix(8))")
+        let diary = app.buttons["日记"]
+        XCTAssertTrue(diary.waitForExistence(timeout: 10))
+        diary.tap()
+        let confirm = app.buttons["确认"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        screenshot("diary-calendar")
+        confirm.tap()
+        XCTAssertTrue(app.textViews["noteBodyEditor"].waitForExistence(timeout: 10))
+        diary.tap()
+        let remove = app.buttons["取消日记标记"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        remove.tap()
+        XCTAssertTrue(app.textViews["noteBodyEditor"].waitForExistence(timeout: 10))
+    }
+
+    func testStatsSharePreview() {
+        createNote("Share-report")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["设置"].tap()
+        let entry = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "记录统计")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+        let share = app.buttons["分享记录报告"]
+        XCTAssertTrue(share.waitForExistence(timeout: 10))
+        let enabled = NSPredicate(format: "enabled == true")
+        expectation(for: enabled, evaluatedWith: share)
+        waitForExpectations(timeout: 10)
+        share.tap()
+        XCTAssertTrue(app.buttons["保存到相册"].waitForExistence(timeout: 10))
+        screenshot("stats-share-preview")
+    }
 }
