@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Photos
 
 /// 记录统计（M3，照橘读 StatsView 形态）：日/周/月/年/全部、翻上一期、
 /// 柱状图点选气泡、分享图。口径：只记普通笔记，私密不计；
@@ -17,7 +18,8 @@ struct StatsView: View {
         StatsMath.interval(range: range, offset: offset)
     }
     /// 有效统计日：柱子/本期字数/本期新建/分享图统一走这一份
-    private var effectiveDays: [DailyStat] { store.effectiveStatsDays }
+    @State private var effectiveDays: [DailyStat] = []
+    @State private var calculatedInput: StatsInput?
     private var bars: [StatBar] {
         StatsMath.bars(range: range, interval: interval, days: effectiveDays)
     }
@@ -30,19 +32,18 @@ struct StatsView: View {
     private var periodTodo: Int {
         store.statsDays.reduce(0) { sum, stat in
             guard let date = StatsMath.date(fromDayKey: stat.day),
-                  interval.contains(date) else { return sum }
+                  date >= interval.start && date < interval.end else { return sum }
             return sum + stat.todoDelta
         }
-    }
-    /// 总字数指纹：笔记数+最近更新时间变了才后台重算，不卡界面。
-    private var wordFingerprint: String {
-        let latest = store.notes.map { $0.updatedAt.timeIntervalSince1970 }.max() ?? 0
-        return "\(store.visibleNoteCount)-\(latest)"
     }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
+                if store.hasUnattributedHistory {
+                    Text("部分旧统计缺少逐篇归属，保留原流水；有明确归属的日记字数和新建随日记日期移动。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Picker("统计范围", selection: $range) {
                     ForEach(StatsRange.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
@@ -77,10 +78,12 @@ struct StatsView: View {
                 HStack(spacing: 12) {
                     statCard(title: "笔记总数", value: "\(store.visibleNoteCount) 篇")
                     statCard(title: "总字数", value: totalWordText)
-                    statCard(title: "记录天数", value: "\(store.recordDayCount) 天")
+                    statCard(title: "记录天数", value: "\(effectiveDays.filter { $0.hasActivity }.count) 天")
                 }
 
-                if bars.contains(where: { $0.words > 0 }) {
+                if calculatedInput != StatsInput(days: store.statsDays, entries: store.diaryStatEntries) {
+                    ProgressView("正在计算统计…")
+                } else if bars.contains(where: { $0.words > 0 }) {
                     barChart
                 } else {
                     Text("这个区间还没有记录\n写点什么，柱子就会长出来")
@@ -106,16 +109,27 @@ struct StatsView: View {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .accessibilityLabel("分享记录报告")
+                .disabled(calculatedInput != StatsInput(days: store.statsDays, entries: store.diaryStatEntries))
             }
         }
         .sheet(item: $shareItem) { item in
             StatsSharePreviewView(image: item.image)
         }
-        .task(id: wordFingerprint) {
+        .task(id: StatsInput(days: store.statsDays, entries: store.diaryStatEntries)) {
+            let input = StatsInput(days: store.statsDays, entries: store.diaryStatEntries)
+            let result = await Task.detached(priority: .userInitiated) {
+                StatsMath.effectiveDays(flowDays: input.days, diaryEntries: input.entries)
+            }.value
+            guard !Task.isCancelled else { return }
+            effectiveDays = result
+            calculatedInput = input
+        }
+        .task(id: store.notes.map(\.body)) {
             let bodies = store.notes.filter { !$0.isEmptyContent }.map { $0.body }
             let total = await Task.detached(priority: .userInitiated) {
                 bodies.reduce(0) { $0 + $1.filter { !$0.isWhitespace }.count }
             }.value
+            guard !Task.isCancelled else { return }
             totalWordText = "\(total)"
         }
     }
@@ -127,8 +141,7 @@ struct StatsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .noteSurface(cornerRadius: 14)
     }
 
     private var barChart: some View {
@@ -166,13 +179,15 @@ struct StatsView: View {
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture { selectedBar = index }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(bar.detailLabel)，\(bar.words) 字")
+                    .accessibilityAddTraits(.isButton)
                 }
             }
             .frame(height: 140, alignment: .bottom)
         }
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
     }
 
     private func share() {
@@ -191,7 +206,7 @@ struct StatsView: View {
             nickname: UserDefaults.standard.string(forKey: "profile.name") ?? "小橘",
             rangeTitle: "\(title) · \(StatsMath.periodLabel(range: range, interval: interval))",
             totalText: "\(periodWords) 字",
-            daysText: "新建 \(periodCreated) 篇 · 记录 \(store.recordDayCount) 天 · 待办完成 \(store.doneTodoTotal)",
+            daysText: "新建 \(periodCreated) 篇 · 记录 \(effectiveDays.filter { $0.hasActivity }.count) 天 · 待办完成 \(store.doneTodoTotal)",
             bars: bars)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
@@ -279,8 +294,7 @@ struct StatsShareCard: View {
         }
         .frame(height: 140, alignment: .bottom)
         .padding(20)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .noteSurface(cornerRadius: 20)
     }
 }
 
@@ -289,6 +303,8 @@ struct StatsSharePreviewView: View {
     let image: UIImage
     @Environment(\.dismiss) private var dismiss
     @State private var saved = false
+    @State private var saving = false
+    @State private var saveError: String?
     @State private var showShare = false
 
     var body: some View {
@@ -308,17 +324,18 @@ struct StatsSharePreviewView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                HStack(spacing: 12) {
+                VStack(spacing: 8) {
+                    if let saveError { Text(saveError).font(.footnote).foregroundStyle(.red) }
+                    HStack(spacing: 12) {
                     Button {
-                        UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
-                        saved = true
+                        saveToPhotos()
                     } label: {
-                        Label(saved ? "已保存" : "保存到相册",
+                        Label(saved ? "已保存" : saving ? "保存中…" : "保存到相册",
                               systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(saved)
+                    .disabled(saved || saving)
                     Button {
                         showShare = true
                     } label: {
@@ -326,12 +343,33 @@ struct StatsSharePreviewView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
+                    }
                 }
                 .padding(16)
                 .background(.bar)
             }
             .sheet(isPresented: $showShare) {
                 ShareSheet(items: [image])
+            }
+        }
+    }
+
+    private func saveToPhotos() {
+        saving = true
+        saveError = nil
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                Task { @MainActor in saving = false; saveError = "未获相册写入权限，可使用分享保存。" }
+                return
+            }
+            PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.creationRequestForAsset(from: image)
+            } completionHandler: { success, error in
+                Task { @MainActor in
+                    saving = false
+                    saved = success
+                    saveError = success ? nil : (error?.localizedDescription ?? "保存失败，请重试。")
+                }
             }
         }
     }
