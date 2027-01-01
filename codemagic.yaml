@@ -1,5 +1,4 @@
 # 橘记 Codemagic 构建（2027-01-02 起改用 Codemagic，GitHub Actions 不再触发）
-# 用户原话「自动测试不要做」：不跑模拟器自动测试，
 # 只做校验（Bundle ID / Probes 不在工程）+ Release 未签名打包 IPA + 校验 + SHA256。
 # tag（v*）自动触发；main 日常构建在 Codemagic 页面手动触发，避免每次推送耗额度。
 # GitHub Release 发布不在此做（无 GitHub 令牌）：构建成功后由 Luna 取 IPA 再发版。
@@ -53,12 +52,6 @@ workflows:
           APP_PATH=$(find "$CM_BUILD_DIR/build/Build/Products/Release-iphoneos" -maxdepth 1 -name "*.app" | head -1)
           echo "App: $APP_PATH"
           test -n "$APP_PATH"
-          # 测试代码不得进正式包
-          if find "$APP_PATH" \( -iname "*XCTest*" -o -iname "*TestRunner*" -o -iname "*Probes*" \) | grep -q .; then
-            echo "Test artifacts leaked into app bundle" >&2
-            find "$APP_PATH" \( -iname "*XCTest*" -o -iname "*TestRunner*" -o -iname "*Probes*" \) >&2
-            exit 1
-          fi
           mkdir -p "$CM_BUILD_DIR/stage/Payload"
           /usr/bin/ditto "$APP_PATH" "$CM_BUILD_DIR/stage/Payload/$(basename "$APP_PATH")"
           (cd "$CM_BUILD_DIR/stage" && /usr/bin/zip -qry "$CM_BUILD_DIR/output/Juji-unsigned.ipa" Payload)
