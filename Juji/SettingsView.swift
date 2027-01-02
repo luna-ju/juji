@@ -21,6 +21,7 @@ struct SettingsView: View {
     @State private var shareFile: ShareFileItem?
     @State private var showBackupOptions = false
     @State private var restoreRequest = 0
+    @State private var restoreEvents: [String] = []
     @State private var restoreStatus = ""
     @State private var restoreBusy = false
     @State private var restoreCandidate: RestoreCandidate?
@@ -56,6 +57,9 @@ struct SettingsView: View {
                     backupCard
                     storageCard
                     privateInfoCard
+                    NavigationLink { CatalogSettingsView() } label: {
+                        rowLabel(icon: "books.vertical", title: "书影数据源", subtitle: "来源开关与本机 API 配置")
+                    }.buttonStyle(.plain)
                     Text("独立实现 · 风格参考 Coda（Wow-CaiCai/Coda），未采用其代码或素材。")
                         .font(.caption2).foregroundStyle(.tertiary)
                     Text(versionText)
@@ -72,7 +76,10 @@ struct SettingsView: View {
             .background {
                 BackupPickerPresenter(request: restoreRequest, onPick: { url, name in
                     prepareRestore(from: url, name: name)
-                }, onStatus: { restoreStatus = $0 })
+                }, onStatus: { restoreStatus = $0 }, onEvent: { event in
+                    restoreEvents.append(event)
+                    if restoreEvents.count > 24 { restoreEvents.removeFirst() }
+                })
                 .frame(width: 0, height: 0)
             }
             .sheet(item: $restoreCandidate) { candidate in
@@ -89,7 +96,7 @@ struct SettingsView: View {
                             Button("覆盖恢复", role: .destructive) {
                                 performRestore(candidate.url)
                                 restoreCandidate = nil
-                            }.buttonStyle(.borderedProminent)
+                            }.buttonStyle(.glassProminent)
                         }
                         Spacer()
                     }
@@ -192,6 +199,8 @@ struct SettingsView: View {
                 Image(systemName: "ellipsis")
                     .foregroundStyle(.secondary)
             }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
             .accessibilityLabel("编辑资料")
         }
         .padding(16)
@@ -269,10 +278,10 @@ struct SettingsView: View {
                 Text("导出全部笔记（Markdown）")
                     .font(.body.weight(.medium))
                     .foregroundStyle(.blue)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: 24)
             }
-            .glassCapsule(interactive: true)
+            .buttonStyle(.glass)
+            .controlSize(.large)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -287,10 +296,21 @@ struct SettingsView: View {
                     .accessibilityIdentifier("restoreStatus")
             }
             if restoreBusy { ProgressView("正在校验备份…") }
+            if !restoreEvents.isEmpty {
+                DisclosureGroup("恢复诊断与备用方式") {
+                    Text("若 App 内选择后没有确认，请到文件 App 长按备份 → 分享 → 橘记；此路线已通过容器验收。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Text(restoreEvents.joined(separator: "\n")).font(.caption2.monospaced()).textSelection(.enabled)
+                }.font(.footnote)
+            }
             if let incoming = store.incomingBackupURL {
-                Button("恢复收到的文件：\(incoming.lastPathComponent)") {
+                Button {
                     prepareRestore(from: incoming, name: incoming.lastPathComponent, needsCopy: true)
+                } label: {
+                    Text("恢复收到的文件：\(incoming.lastPathComponent)").frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.glass)
+                .frame(maxWidth: .infinity)
                 .disabled(restoreBusy)
             }
             Text("\(lastBackupText)。删除 App 或容器数据会丢全部笔记，备份文件请存到文件 App 或发给自己保管。")
@@ -303,20 +323,20 @@ struct SettingsView: View {
                     Text("备份数据")
                         .font(.body.weight(.medium))
                         .foregroundStyle(.blue)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, minHeight: 24)
                 }
-                .glassCapsule(interactive: true)
+                .buttonStyle(.glass)
+            .controlSize(.large)
                 Button {
                     restoreRequest += 1
                 } label: {
                     Text("从备份恢复")
                         .font(.body.weight(.medium))
                         .foregroundStyle(.primary)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, minHeight: 24)
                 }
-                .glassCapsule(interactive: true)
+                .buttonStyle(.glass)
+            .controlSize(.large)
                 .disabled(restoreBusy)
             }
         }
@@ -357,10 +377,10 @@ struct SettingsView: View {
                 Text("清理孤儿图片")
                     .font(.body.weight(.medium))
                     .foregroundStyle(.blue)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: 24)
             }
-            .glassCapsule(interactive: true)
+            .buttonStyle(.glass)
+            .controlSize(.large)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

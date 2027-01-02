@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 橘记底栏：笔记 / 私密 / 设置 + 搜索圆圈。
+/// 橘记底栏：笔记 / 书影 / 私密 / 设置 + 搜索圆圈。
 /// 稳定的 Tab 标识；在根层监听切栏，编辑页也必须及时锁定私密。
 /// 保留系统玻璃底栏，渲染闪动仍需容器录屏和独立签名对照验证。
 struct ContentView: View {
@@ -13,6 +13,7 @@ struct ContentView: View {
             Tab("笔记", systemImage: "note.text", value: 0) {
                 NotesView()
             }
+            Tab("书影", systemImage: "books.vertical", value: 4) { MediaLibraryView() }
             Tab("私密", systemImage: "lock", value: 1) {
                 PrivateView()
             }

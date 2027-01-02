@@ -93,6 +93,7 @@ struct StatsView: View {
                         .padding(.vertical, 24)
                 }
 
+                MediaStatsOverview()
                 Text("统计只记普通笔记，私密不计；日记按日记日期计字数与新建，补记以前的日记柱子落在那天，普通笔记按编辑日记。删笔记不回扣历史。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -261,10 +262,6 @@ struct StatsShareCard: View {
             }
             .frame(maxWidth: .infinity)
             barChart
-            Text("橘记 · 随手记点什么")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
         }
         .padding(36)
         .frame(width: 450)
@@ -334,7 +331,7 @@ struct StatsSharePreviewView: View {
                               systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .disabled(saved || saving)
                     Button {
                         showShare = true
@@ -342,7 +339,7 @@ struct StatsSharePreviewView: View {
                         Label("分享", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
                     }
                 }
                 .padding(16)

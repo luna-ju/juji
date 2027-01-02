@@ -1,19 +1,11 @@
 # 橘记 Juji
 
-自用 iOS 笔记 App：以笔记为主随手记，文字 / 链接 / 图片 / 私密信息，标签分类，待办勾选，日记混排。
+原生 SwiftUI iOS 26 随手记，LiveContainer 使用；0.5.1 build 14 交接候选，未发布。Bundle ID：com.killerorange.juji。
 
-- 原生 SwiftUI，iOS 26 起步，零第三方依赖，不联网
-- 装机在 LiveContainer 容器跑，不占自签名额
-- 风格：白蓝基调、液态玻璃只用控件层、橙只留图标
+笔记、日记、私密和书影都保存在本机。书影支持完整手填、相册封面、墙/列表、月年统计、分享卡及 Markdown 导出。远程资料仅在显式搜索/选取时请求；八个候选适配器均未在线验证，默认关闭，豆瓣仅网站入口/手填。九源探测失败事实见 Verification/catalog-probes.json。
 
-当前交接候选：0.5.0（build 13），待 Luna 集成构建与用户在 LiveContainer 装机验收，未发布。
+新版写备份 v3、读 v1/v2/v3。读旧备份保留本机书影；私密密钥不入备份，换机可能无法解密。安装前容器外保存备份，保持原签名和 Bundle ID，勿卸载或清数据。
 
-本轮恢复入口改用设置页自身的控制器与 copy 模式；补充私密图片加密、旧统计归属迁移与白蓝卡片样式。详见《修改说明-0.5.0.md》《RELEASE-PREPARATION.md》。
+自动测试已关闭，用户实测为准。工程仅 App 目标，历史测试源码未引用。Codemagic 只构建未签名 IPA；GitHub workflow 已停用。Windows 静态检查通过不代表 Swift 编译或装机通过。
 
-备份：新版读取 v1/v2；含私密的 v2 包包含图片密文，密钥仍仅存原设备 Keychain。不含私密的恢复保留现有私密正文和图片。旧版私密图片在首次解锁或含私密备份前迁移，完成前不要把旧 images 目录视作全密文。
-
-测试：JujiTests / JujiUITests 为独立测试目标。Windows 源码检查位于 Verification，不属于 App Sources。编译、XCTest、容器文件授权与真机流畅度须在对应环境验证。
-
-设计声明：仅参考本地 Coda 的风格，自写实现，未复制 Coda 代码或素材，未引入第三方库。
-
-需求规格见 `需求规格.md`。
+本轮改动、根因实证/推测、逐源失败、许可证与未验证项详见《修改说明-0.5.1.md》。发行准备见 RELEASE-PREPARATION.md。

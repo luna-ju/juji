@@ -13,6 +13,8 @@ struct Note: Codable, Identifiable, Equatable {
     var diaryDate: Date? = nil
     var createdAt: Date
     var updatedAt: Date
+    /// 书影转私密后与笔记一同 AES-GCM 加密；旧笔记缺字段解码为 nil。
+    var mediaRecord: MediaRecord? = nil
 
     init(id: UUID = UUID(), createdAt: Date = Date()) {
         self.id = id

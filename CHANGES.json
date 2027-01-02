@@ -1,249 +1,265 @@
 {
-    "version":  "0.5.0",
-    "build":  13,
-    "date":  "2027-01-02",
-    "kind":  "complete-source",
-    "baseArchive":  "juji-0.4.5-code.zip",
-    "baseArchiveSha256":  "CBC10E3437521FC3772486DFFF02B2803CDD147B3337B9AA95EE331025E6303A",
-    "buildExecuted":  false,
-    "XCTestExecuted":  false,
-    "unitTestFunctions":  21,
-    "UITestFunctions":  4,
-    "deletedFiles":  [
-
-                     ],
-    "selfHashExcluded":  "CHANGES.json",
+    "version":  "0.5.1",
+    "build":  14,
+    "baseline":  "juji-0.5.0-code.zip",
+    "baselineSHA256":  "90bad766bfbc218b1ffb8f0422b412571bfa009af12ee69c53ae1f2f3f722cc1",
+    "note":  "Generated manifests are excluded from change comparison. Input ZIP names are recorded literally; byte-identical renamed historical files are matched by SHA256. Automatic tests disabled; static checks do not establish compilation.",
     "files":  [
                   {
-                      "path":  ".github/workflows/build-unsigned.yml",
-                      "status":  "modified",
-                      "bytes":  4133,
-                      "sha256":  "D22B5DDE1EA96C7FF35AEBB756CA1CA9BCE7DE7931ABF626DD982B01CFDE82F6",
-                      "baselineSha256":  "DA7EBDA147B90A21A4005C7BBAE24C8C900C5E60BEA446118161E0CF3123342A"
+                      "path":  ".github/workflows/build-unsigned.yml.disabled",
+                      "status":  "relocated-or-archive-name-normalized",
+                      "originalArchiveEntry":  ".github/workflows/build-unsigned.yml",
+                      "originalSHA256":  "d22b5dde1ea96c7ff35aebb756ca1ca9bce7de7931abf626dd982b01cfde82f6",
+                      "SHA256":  "d22b5dde1ea96c7ff35aebb756ca1ca9bce7de7931abf626dd982b01cfde82f6",
+                      "bytes":  4133
                   },
                   {
                       "path":  "Juji.xcodeproj/project.pbxproj",
                       "status":  "modified",
-                      "bytes":  22442,
-                      "sha256":  "94903E59A6B9E8341B1BBCC0D6763A31B53F6F62BD0FE85508C42F0CD7B33FE9",
-                      "baselineSha256":  "86118F7B25BACEF72ED246486DB59A8F6640F9F7C1858EA11F640C81CCFA6BFD"
+                      "originalArchiveEntry":  "Juji.xcodeproj/project.pbxproj",
+                      "originalSHA256":  "94903e59a6b9e8341b1bbcc0d6763a31b53f6f62bd0fe85508c42f0cd7b33fe9",
+                      "SHA256":  "20e3641db8b67a042690a1b6262008d160dc3cc30a7811713cad4b175ca7a284",
+                      "bytes":  15711
                   },
                   {
                       "path":  "Juji.xcodeproj/xcshareddata/xcschemes/Juji.xcscheme",
-                      "status":  "unchanged",
-                      "bytes":  3659,
-                      "sha256":  "953E072FBDAB27F5D68795B0A682850B56B629FB09FC3892AB181947CB150BA0",
-                      "baselineSha256":  "953E072FBDAB27F5D68795B0A682850B56B629FB09FC3892AB181947CB150BA0"
+                      "status":  "modified",
+                      "originalArchiveEntry":  "Juji.xcodeproj/xcshareddata/xcschemes/Juji.xcscheme",
+                      "originalSHA256":  "953e072fbdab27f5d68795b0a682850b56b629fb09fc3892ab181947cb150ba0",
+                      "SHA256":  "f6d2957e4a8df89a54e1db85d6ba73ea8fd6e684e95ac92d60f282060909b92e",
+                      "bytes":  2795
                   },
                   {
-                      "path":  "Juji/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-                      "status":  "unchanged",
-                      "bytes":  24203,
-                      "sha256":  "ECCDA72087A8D16BBC5BBAC29EA21118468D48F23AAF768EF6782B3AAE9C0E85",
-                      "baselineSha256":  "ECCDA72087A8D16BBC5BBAC29EA21118468D48F23AAF768EF6782B3AAE9C0E85"
-                  },
-                  {
-                      "path":  "Juji/Assets.xcassets/AppIcon.appiconset/Contents.json",
-                      "status":  "unchanged",
-                      "bytes":  133,
-                      "sha256":  "96A50E606D8EE91B2191159D58103A3855C356FDF2AAF7ED1FCEC0451933E9DC",
-                      "baselineSha256":  "96A50E606D8EE91B2191159D58103A3855C356FDF2AAF7ED1FCEC0451933E9DC"
-                  },
-                  {
-                      "path":  "Juji/Assets.xcassets/Contents.json",
-                      "status":  "unchanged",
-                      "bytes":  39,
-                      "sha256":  "81C54324C918DD55789178A4A2D951210270D905AF16C1428F6192D454F76C8F",
-                      "baselineSha256":  "81C54324C918DD55789178A4A2D951210270D905AF16C1428F6192D454F76C8F"
+                      "path":  "Juji/CatalogViews.swift",
+                      "status":  "added",
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "370e553b2d7804e292d60594a3473a6be0e9f6782429edd9d3b398fcb543b9aa",
+                      "bytes":  9733
                   },
                   {
                       "path":  "Juji/ContentView.swift",
                       "status":  "modified",
-                      "bytes":  3372,
-                      "sha256":  "27192FF936F00A9699B25A5AFD6824362C7B38F42AD0B47F38C47E03CDC75BCB",
-                      "baselineSha256":  "0BB9656553DD2F4EA64DD3C7FC739F310D5A97D4D3DC4A08C4B0F43F1ED85874"
+                      "originalArchiveEntry":  "Juji/ContentView.swift",
+                      "originalSHA256":  "27192ff936f00a9699b25a5afd6824362c7b38f42ad0b47f38c47e03cdc75bcb",
+                      "SHA256":  "dcb918d9cda0ab9c84530ca089f1b23b372c8307c6bde403876c14a7da6b4c22",
+                      "bytes":  3471
                   },
                   {
                       "path":  "Juji/ExportBackup.swift",
                       "status":  "modified",
-                      "bytes":  36406,
-                      "sha256":  "E54E74DDB8A39C5528D9735D16859C5A1402A836C8A34C2D4525760EE1975D3C",
-                      "baselineSha256":  "C7A6D5A8ABE06673AC00574FC41CAE805ED578EEDC1169488B7EE3888F126951"
+                      "originalArchiveEntry":  "Juji/ExportBackup.swift",
+                      "originalSHA256":  "e54e74ddb8a39c5528d9735d16859c5a1402a836c8a34c2d4525760ee1975d3c",
+                      "SHA256":  "6cc778a5324c36fdc71e325166837934e36372ef495596e1eb4f5d03bcec29ab",
+                      "bytes":  40741
                   },
                   {
                       "path":  "Juji/GlassStyle.swift",
                       "status":  "modified",
-                      "bytes":  3452,
-                      "sha256":  "15D4E32F11B341EFB68CDC52E3E21382929B2E34EA064E309FA20D22F7164788",
-                      "baselineSha256":  "0738F4E03B6D8390F3BA8FDAD467CB0645F5FC65815AD8CA445406EB862C4867"
+                      "originalArchiveEntry":  "Juji/GlassStyle.swift",
+                      "originalSHA256":  "15d4e32f11b341efb68cdc52e3e21382929b2e34ea064e309fa20d22f7164788",
+                      "SHA256":  "dc20bd67c77a895a5c76b3a0939686e3db26da1d88229c9ff069b159cdd89c39",
+                      "bytes":  2127
                   },
                   {
-                      "path":  "Juji/Info.plist",
-                      "status":  "unchanged",
-                      "bytes":  820,
-                      "sha256":  "678967B3DDCC9374841E9EF9194BA1F07D6925874BBADC89A8AB50AAECFC36CF",
-                      "baselineSha256":  "678967B3DDCC9374841E9EF9194BA1F07D6925874BBADC89A8AB50AAECFC36CF"
+                      "path":  "Juji/MediaCatalog.swift",
+                      "status":  "added",
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "50d2e9750c3378653f5e2eab00878db9f72ceb46d29b2755c93c1791da13da42",
+                      "bytes":  22442
                   },
                   {
-                      "path":  "Juji/JujiApp.swift",
-                      "status":  "modified",
-                      "bytes":  751,
-                      "sha256":  "BD69932CBACDE9F94D8F9DF62E680C7236D89D2523A81CC5B96B07880CAAE8C4",
-                      "baselineSha256":  "635252D74DF84D4B5BE8E6F906739BF051B9B883C51F56A142E5022978A9C6CA"
+                      "path":  "Juji/MediaModels.swift",
+                      "status":  "added",
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "b62ce6e3c2bcff9d3ffaf44ceddf52d3128869c9ebb2a81ed76be8a00e374c79",
+                      "bytes":  4843
+                  },
+                  {
+                      "path":  "Juji/MediaSharing.swift",
+                      "status":  "added",
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "5062727f0a56915357db16bf6d84070ae4b05f8ec9e064421945f72825ce61ba",
+                      "bytes":  11951
+                  },
+                  {
+                      "path":  "Juji/MediaViews.swift",
+                      "status":  "added",
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "4070295737e7ecbc2348ca1824ccf7d49009d889ad550ec70ecc73c01ba081d9",
+                      "bytes":  22448
                   },
                   {
                       "path":  "Juji/Models.swift",
-                      "status":  "unchanged",
-                      "bytes":  2806,
-                      "sha256":  "A1A71C96AFC231EB70127072C4A781C47EDA21E0ACA36331DEB0E4AC3B9771B3",
-                      "baselineSha256":  "A1A71C96AFC231EB70127072C4A781C47EDA21E0ACA36331DEB0E4AC3B9771B3"
-                  },
-                  {
-                      "path":  "Juji/NoteEditorView.swift",
                       "status":  "modified",
-                      "bytes":  29072,
-                      "sha256":  "FD92838D2B3562719570B1C03C1E906DA9D51B9AE2989669155B9D794DE2F55F",
-                      "baselineSha256":  "99F3E08760E1E843E73C9A7E89D6F49578FD6D6136B6B0BFD935FDC5F4A444A3"
+                      "originalArchiveEntry":  "Juji/Models.swift",
+                      "originalSHA256":  "a1a71c96afc231eb70127072c4a781c47eda21e0aca36331deb0e4ac3b9771b3",
+                      "SHA256":  "58edd74345d77802ba0f7314451699115ad9332c778e9b894832fa6dced69187",
+                      "bytes":  2940
                   },
                   {
                       "path":  "Juji/NoteStore.swift",
                       "status":  "modified",
-                      "bytes":  39374,
-                      "sha256":  "7B64A08C5E420A02E072CFD4C4732C9A61BCF9D42CBC80840DBF451E64767FE4",
-                      "baselineSha256":  "2ECBFB57E462A89BD4E9C34008CFA67A79A07213D9520370516D175876772438"
+                      "originalArchiveEntry":  "Juji/NoteStore.swift",
+                      "originalSHA256":  "7b64a08c5e420a02e072cfd4c4732c9a61bcf9d42cbc80840dbf451e64767fe4",
+                      "SHA256":  "ec17a308ef673c65028f9bd421439e3b592096c866216902a7f54c94febd0889",
+                      "bytes":  49742
                   },
                   {
                       "path":  "Juji/NotesView.swift",
                       "status":  "modified",
-                      "bytes":  12613,
-                      "sha256":  "B2B7B3D7676F420C3D3B654D6314D72B9567C9477F16D40FCDC4EA6F36880C54",
-                      "baselineSha256":  "5D4BAA0CBDEBA5934F577C874A4AA30351EA24EA95008CB0ED6ABDEE48CC6AB6"
-                  },
-                  {
-                      "path":  "Juji/PrivateVault.swift",
-                      "status":  "modified",
-                      "bytes":  9047,
-                      "sha256":  "2A87CEB5F9F85129589F550F14210028443EE0C17367D6E31DD96DA48AEEB1A0",
-                      "baselineSha256":  "858A95BF6DB5E333D27E13845B83AF40583617AB96A157B54FD36BC1FDE3469F"
+                      "originalArchiveEntry":  "Juji/NotesView.swift",
+                      "originalSHA256":  "b2b7b3d7676f420c3d3b654d6314d72b9567c9477f16d40fcdc4ea6f36880c54",
+                      "SHA256":  "fbb33be6063df7cedb7f470684132c938f7a9f8c3451c8308975ad5791c923e9",
+                      "bytes":  12625
                   },
                   {
                       "path":  "Juji/PrivateView.swift",
                       "status":  "modified",
-                      "bytes":  13130,
-                      "sha256":  "446112D0F8BA0938CA9C92B7B94463A72576084A477D5B5D085711DCFCA573E3",
-                      "baselineSha256":  "F975A0E63D81E3D38C146439CB479AE4A599ED186633895FF8281EE2EFE4C837"
-                  },
-                  {
-                      "path":  "Juji/Probes.swift",
-                      "status":  "unchanged",
-                      "bytes":  3602,
-                      "sha256":  "E5C53643F12FAD1522BF7B37D5672E8F0DBB4CAAE405A2FA5E06650072F4228E",
-                      "baselineSha256":  "E5C53643F12FAD1522BF7B37D5672E8F0DBB4CAAE405A2FA5E06650072F4228E"
-                  },
-                  {
-                      "path":  "Juji/SearchView.swift",
-                      "status":  "unchanged",
-                      "bytes":  2668,
-                      "sha256":  "039D23724355839DB2E274157B8DA916EFCDBD8A74395C027BD44E8091413576",
-                      "baselineSha256":  "039D23724355839DB2E274157B8DA916EFCDBD8A74395C027BD44E8091413576"
+                      "originalArchiveEntry":  "Juji/PrivateView.swift",
+                      "originalSHA256":  "446112d0f8ba0938ca9c92b7b94463a72576084a477d5b5d085711dcfca573e3",
+                      "SHA256":  "db09b7a78d61fc49ace89e82fbd1dc989bb09348f35946924e7be4365dde55bb",
+                      "bytes":  13317
                   },
                   {
                       "path":  "Juji/SettingsView.swift",
                       "status":  "modified",
-                      "bytes":  20021,
-                      "sha256":  "B02254503B381544EDBDFEA8F170C518E914A6E2C2670AF6B8832E813B8CE089",
-                      "baselineSha256":  "184877B4E6B037360C6E646C0D5495AAF90AA19F7E9C0074B2E77BC0B2FFAA3C"
-                  },
-                  {
-                      "path":  "Juji/Stats.swift",
-                      "status":  "modified",
-                      "bytes":  12166,
-                      "sha256":  "2F21850F8BC650D94199F79D24A004F817093CC98F74413ADDADAD987EC6B5FB",
-                      "baselineSha256":  "CB3E245CA485E84690C293C5957081E2CB35A175CE86F0E66935767C1C0BA948"
+                      "originalArchiveEntry":  "Juji/SettingsView.swift",
+                      "originalSHA256":  "b02254503b381544edbdfea8f170c518e914a6e2c2670af6b8832e813b8ce089",
+                      "SHA256":  "8ca67b643d85b3b1acbeb8a6f6fdf1ac99a646abd267b2f289fb74510cd56ca4",
+                      "bytes":  21169
                   },
                   {
                       "path":  "Juji/StatsView.swift",
                       "status":  "modified",
-                      "bytes":  16138,
-                      "sha256":  "2958B9B753B6F94A66514AB8CA0133028D749B43A8304317D1720882484B67C5",
-                      "baselineSha256":  "9669B6C566BD6ADE655F533F17FE34BFC3C576CF5CB1C9974BD3E38217524703"
-                  },
-                  {
-                      "path":  "JujiTests/JujiTests.swift",
-                      "status":  "modified",
-                      "bytes":  20511,
-                      "sha256":  "D58261A21E8DDA35DDE753804EE85D7004877C09FB57AB954C6A9E9E3ED7EC3B",
-                      "baselineSha256":  "6C6577CA27C2DCC1E7AE83B12196066CFA4B7657DCABFEE860F5B3EFBCE5038C"
-                  },
-                  {
-                      "path":  "JujiUITests/JujiUITests.swift",
-                      "status":  "modified",
-                      "bytes":  5009,
-                      "sha256":  "A3B6EDF0F2CF55C7570F0DAC89D6A370F51E585F4F0C7B4E4E4BC552A61EDAD2",
-                      "baselineSha256":  "FB9A0E57490031A5027C1BADC83573E62E8C4A899D9C75A5A9DE904563B10431"
+                      "originalArchiveEntry":  "Juji/StatsView.swift",
+                      "originalSHA256":  "2958b9b753b6f94a66514ab8ca0133028d749b43a8304317d1720882484b67c5",
+                      "SHA256":  "a62421509ab25500028f226e768b719bc1445a6b7851258b0367e5c973201f5a",
+                      "bytes":  15999
                   },
                   {
                       "path":  "README.md",
                       "status":  "modified",
-                      "bytes":  1324,
-                      "sha256":  "2C5E0BB96FF131F820AD0D8808D9B0D9F5998A91F59D2F47F95CF68E321C5A06",
-                      "baselineSha256":  "750987916E453CC7759DD882EEF6BE2BA638086EFCB342D61A929655B801748F"
+                      "originalArchiveEntry":  "README.md",
+                      "originalSHA256":  "2c5e0bb96ff131f820ad0d8808d9b0d9f5998a91f59d2f47f95cf68e321c5a06",
+                      "SHA256":  "4ded7518c3e2ee6c072ab10c0988c054165def28033a5e26dae5bdd06f4c476d",
+                      "bytes":  1105
                   },
                   {
                       "path":  "RELEASE-PREPARATION.md",
+                      "status":  "modified",
+                      "originalArchiveEntry":  "RELEASE-PREPARATION.md",
+                      "originalSHA256":  "700e93c743623895ff9892060a389a80faabde0960387eed8d2eec68c43bcd6b",
+                      "SHA256":  "a6e97119e78822f04427aaf14578c4d6ab9b130d4e306c2e18e5f2ba4003272a",
+                      "bytes":  1608
+                  },
+                  {
+                      "path":  "Verification/catalog-probes.json",
                       "status":  "added",
-                      "bytes":  2411,
-                      "sha256":  "700E93C743623895FF9892060A389A80FAABDE0960387EED8D2EEC68C43BCD6B",
-                      "baselineSha256":  null
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "41ddca088d1075650ae86918b8878ddd49b285f610c1319f1ce2f635bfc177f6",
+                      "bytes":  2454
+                  },
+                  {
+                      "path":  "Verification/codemagic-script-1.sh",
+                      "status":  "added",
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "a34005bd4257955593b859733f33cd0b1536db81741f0df72ece4e2521c9140a",
+                      "bytes":  556
+                  },
+                  {
+                      "path":  "Verification/codemagic-script-2.sh",
+                      "status":  "added",
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "c75abf004cc66a97486893828aa87802d136527869c7d56e7686e09ab4583b92",
+                      "bytes":  2237
+                  },
+                  {
+                      "path":  "Verification/Probe-Catalogs.ps1",
+                      "status":  "added",
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "46f11c3423d0f9f01d7c9def19bbb17f5b44cb2a1921bf81fdc14d1bcd82bcf7",
+                      "bytes":  2002
+                  },
+                  {
+                      "path":  "Verification/Probes.swift.disabled",
+                      "status":  "relocated-or-archive-name-normalized",
+                      "originalArchiveEntry":  "Juji/Probes.swift",
+                      "originalSHA256":  "e5c53643f12fad1522bf7b37d5672e8f0dbb4caae405a2fa5e06650072f4228e",
+                      "SHA256":  "e5c53643f12fad1522bf7b37d5672e8f0dbb4caae405a2fa5e06650072f4228e",
+                      "bytes":  3602
                   },
                   {
                       "path":  "Verification/README.md",
-                      "status":  "added",
-                      "bytes":  958,
-                      "sha256":  "6176E01F1A0651FE36BC26942E5D34D4EE78A7E04DBAD09111FC04EB61435F50",
-                      "baselineSha256":  null
+                      "status":  "modified",
+                      "originalArchiveEntry":  "Verification/README.md",
+                      "originalSHA256":  "6176e01f1a0651fe36bc26942e5d34d4ee78a7e04dbad09111fc04eb61435f50",
+                      "SHA256":  "09afb4aaf70bb09ba77810edf16ecacb3ef042cb0c9be3a6d3189351f5d0df02",
+                      "bytes":  900
                   },
                   {
                       "path":  "Verification/source-checks.txt",
-                      "status":  "added",
-                      "bytes":  1715,
-                      "sha256":  "DB841D3FABB3A63AD38D6C675BB8F38203A338BED8EF3D2C9C05E49788B4F457",
-                      "baselineSha256":  null
+                      "status":  "modified",
+                      "originalArchiveEntry":  "Verification/source-checks.txt",
+                      "originalSHA256":  "db841d3fabb3a63ad38d6c675bb8f38203a338bed8ef3d2c9c05e49788b4f457",
+                      "SHA256":  "a7a325a116144b41b2111355d01ce61caad00cdd0bcf5d40f6d21bf6a3555e15",
+                      "bytes":  5002
                   },
                   {
                       "path":  "Verification/Verify-Source.ps1",
-                      "status":  "added",
-                      "bytes":  4056,
-                      "sha256":  "3ED2FED746892C696474BF0FCD32BF7ADC0B63D294B6D6810C6DB461B1B32330",
-                      "baselineSha256":  null
+                      "status":  "modified",
+                      "originalArchiveEntry":  "Verification/Verify-Source.ps1",
+                      "originalSHA256":  "3ed2fed746892c696474bf0fcd32bf7adc0b63d294b6d6810c6db461b1b32330",
+                      "SHA256":  "529e99dfa024f73f7ecfa3369d9bf8df2299f7d77dc7fd20cbfcbcfb7087a03f",
+                      "bytes":  4532
                   },
                   {
                       "path":  "Verification/workflow-shell-checks.txt",
-                      "status":  "added",
-                      "bytes":  170,
-                      "sha256":  "CF2B0DBA1848C46A46C53670E68D381E49C86BF74FDC396FF9FD242FA6751558",
-                      "baselineSha256":  null
+                      "status":  "modified",
+                      "originalArchiveEntry":  "Verification/workflow-shell-checks.txt",
+                      "originalSHA256":  "cf2b0dba1848c46a46c53670e68d381e49c86bf74fdc396ff9fd242fa6751558",
+                      "SHA256":  "094f1b68e5336643c3f7fe0f59a3341ff8c74658653509458d4f18395ba4248e",
+                      "bytes":  143
                   },
                   {
                       "path":  "橘记移交Codex.md",
-                      "status":  "unchanged",
-                      "bytes":  14824,
-                      "sha256":  "E6D8A1C5688B050F25795580964E5B1EC4006EB5618E0190EE0CED5C2265C87D",
-                      "baselineSha256":  "E6D8A1C5688B050F25795580964E5B1EC4006EB5618E0190EE0CED5C2265C87D"
+                      "status":  "relocated-or-archive-name-normalized",
+                      "originalArchiveEntry":  "姗樿绉讳氦Codex.md",
+                      "originalSHA256":  "e6d8a1c5688b050f25795580964e5b1ec4006eb5618e0190ee0ced5c2265c87d",
+                      "SHA256":  "e6d8a1c5688b050f25795580964e5b1ec4006eb5618e0190ee0ced5c2265c87d",
+                      "bytes":  14824
                   },
                   {
                       "path":  "修改说明-0.5.0.md",
+                      "status":  "relocated-or-archive-name-normalized",
+                      "originalArchiveEntry":  "淇敼璇存槑-0.5.0.md",
+                      "originalSHA256":  "b72dc8e1dc4eee90db27b2bccf4ce5c93c61ea0e5f70b292057d8ea3ddc13c7f",
+                      "SHA256":  "b72dc8e1dc4eee90db27b2bccf4ce5c93c61ea0e5f70b292057d8ea3ddc13c7f",
+                      "bytes":  15207
+                  },
+                  {
+                      "path":  "修改说明-0.5.1.md",
                       "status":  "added",
-                      "bytes":  15207,
-                      "sha256":  "B72DC8E1DC4EEE90DB27B2BCCF4CE5C93C61EA0E5F70B292057D8EA3DDC13C7F",
-                      "baselineSha256":  null
+                      "originalArchiveEntry":  null,
+                      "originalSHA256":  null,
+                      "SHA256":  "9ccd9d8bc112adfd634f7256d1eb0b4ff1fa8415c88fc947e01ec5e9ce131491",
+                      "bytes":  16181
                   },
                   {
                       "path":  "需求规格.md",
-                      "status":  "unchanged",
-                      "bytes":  15150,
-                      "sha256":  "231001267FC36C561D9DC320AADDCE08E5633EF6C13F31020BB0A8AE71A32EFC",
-                      "baselineSha256":  "231001267FC36C561D9DC320AADDCE08E5633EF6C13F31020BB0A8AE71A32EFC"
+                      "status":  "relocated-or-archive-name-normalized",
+                      "originalArchiveEntry":  "闇€姹傝鏍?md",
+                      "originalSHA256":  "231001267fc36c561d9dc320aaddce08e5633ef6c13f31020bb0a8ae71a32efc",
+                      "SHA256":  "231001267fc36c561d9dc320aaddce08e5633ef6c13f31020bb0a8ae71a32efc",
+                      "bytes":  15150
                   }
               ]
 }

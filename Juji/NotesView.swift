@@ -204,11 +204,12 @@ struct NotesView: View {
             Image(systemName: "plus")
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(.blue)
-                .frame(width: 56, height: 56)
-                .solidFloating(in: Circle())
+                .frame(width: 42, height: 42)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .tint(.blue)
         .accessibilityLabel("新建笔记")
         .accessibilityIdentifier("newNoteButton")
     }

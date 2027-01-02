@@ -1,0 +1,232 @@
+[
+    {
+        "path":  ".github/workflows/build-unsigned.yml.disabled",
+        "bytes":  4133,
+        "SHA256":  "d22b5dde1ea96c7ff35aebb756ca1ca9bce7de7931abf626dd982b01cfde82f6"
+    },
+    {
+        "path":  ".gitignore",
+        "bytes":  44,
+        "SHA256":  "941ef8cf44844f5bddfc5f184c98f7fab4ec762e96e41497559e17d5eab89342"
+    },
+    {
+        "path":  "CHANGES.json",
+        "bytes":  15014,
+        "SHA256":  "981337b736ca39bab89b585a5c91be0ff70d43feda6fb331505f334e69b3a126"
+    },
+    {
+        "path":  "codemagic.yaml",
+        "bytes":  4514,
+        "SHA256":  "e909d3e80fd9e9e2443bfa7e34abd37463cc7136dfec241195a39e99be4bb7ab"
+    },
+    {
+        "path":  "Juji.xcodeproj/project.pbxproj",
+        "bytes":  15711,
+        "SHA256":  "20e3641db8b67a042690a1b6262008d160dc3cc30a7811713cad4b175ca7a284"
+    },
+    {
+        "path":  "Juji.xcodeproj/xcshareddata/xcschemes/Juji.xcscheme",
+        "bytes":  2795,
+        "SHA256":  "f6d2957e4a8df89a54e1db85d6ba73ea8fd6e684e95ac92d60f282060909b92e"
+    },
+    {
+        "path":  "Juji/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+        "bytes":  24203,
+        "SHA256":  "eccda72087a8d16bbc5bbac29ea21118468d48f23aaf768ef6782b3aae9c0e85"
+    },
+    {
+        "path":  "Juji/Assets.xcassets/AppIcon.appiconset/Contents.json",
+        "bytes":  133,
+        "SHA256":  "96a50e606d8ee91b2191159d58103a3855c356fdf2aaf7ed1fcec0451933e9dc"
+    },
+    {
+        "path":  "Juji/Assets.xcassets/Contents.json",
+        "bytes":  39,
+        "SHA256":  "81c54324c918dd55789178a4a2d951210270d905af16c1428f6192d454f76c8f"
+    },
+    {
+        "path":  "Juji/CatalogViews.swift",
+        "bytes":  9733,
+        "SHA256":  "370e553b2d7804e292d60594a3473a6be0e9f6782429edd9d3b398fcb543b9aa"
+    },
+    {
+        "path":  "Juji/ContentView.swift",
+        "bytes":  3471,
+        "SHA256":  "dcb918d9cda0ab9c84530ca089f1b23b372c8307c6bde403876c14a7da6b4c22"
+    },
+    {
+        "path":  "Juji/ExportBackup.swift",
+        "bytes":  40741,
+        "SHA256":  "6cc778a5324c36fdc71e325166837934e36372ef495596e1eb4f5d03bcec29ab"
+    },
+    {
+        "path":  "Juji/GlassStyle.swift",
+        "bytes":  2127,
+        "SHA256":  "dc20bd67c77a895a5c76b3a0939686e3db26da1d88229c9ff069b159cdd89c39"
+    },
+    {
+        "path":  "Juji/Info.plist",
+        "bytes":  820,
+        "SHA256":  "678967b3ddcc9374841e9ef9194ba1f07d6925874bbadc89a8ab50aaecfc36cf"
+    },
+    {
+        "path":  "Juji/JujiApp.swift",
+        "bytes":  751,
+        "SHA256":  "bd69932cbacde9f94d8f9df62e680c7236d89d2523a81cc5b96b07880caae8c4"
+    },
+    {
+        "path":  "Juji/MediaCatalog.swift",
+        "bytes":  22442,
+        "SHA256":  "50d2e9750c3378653f5e2eab00878db9f72ceb46d29b2755c93c1791da13da42"
+    },
+    {
+        "path":  "Juji/MediaModels.swift",
+        "bytes":  4843,
+        "SHA256":  "b62ce6e3c2bcff9d3ffaf44ceddf52d3128869c9ebb2a81ed76be8a00e374c79"
+    },
+    {
+        "path":  "Juji/MediaSharing.swift",
+        "bytes":  11951,
+        "SHA256":  "5062727f0a56915357db16bf6d84070ae4b05f8ec9e064421945f72825ce61ba"
+    },
+    {
+        "path":  "Juji/MediaViews.swift",
+        "bytes":  22448,
+        "SHA256":  "4070295737e7ecbc2348ca1824ccf7d49009d889ad550ec70ecc73c01ba081d9"
+    },
+    {
+        "path":  "Juji/Models.swift",
+        "bytes":  2940,
+        "SHA256":  "58edd74345d77802ba0f7314451699115ad9332c778e9b894832fa6dced69187"
+    },
+    {
+        "path":  "Juji/NoteEditorView.swift",
+        "bytes":  29072,
+        "SHA256":  "fd92838d2b3562719570b1c03c1e906da9d51b9ae2989669155b9d794de2f55f"
+    },
+    {
+        "path":  "Juji/NoteStore.swift",
+        "bytes":  49742,
+        "SHA256":  "ec17a308ef673c65028f9bd421439e3b592096c866216902a7f54c94febd0889"
+    },
+    {
+        "path":  "Juji/NotesView.swift",
+        "bytes":  12625,
+        "SHA256":  "fbb33be6063df7cedb7f470684132c938f7a9f8c3451c8308975ad5791c923e9"
+    },
+    {
+        "path":  "Juji/PrivateVault.swift",
+        "bytes":  9047,
+        "SHA256":  "2a87ceb5f9f85129589f550f14210028443ee0c17367d6e31dd96da48aeeb1a0"
+    },
+    {
+        "path":  "Juji/PrivateView.swift",
+        "bytes":  13317,
+        "SHA256":  "db09b7a78d61fc49ace89e82fbd1dc989bb09348f35946924e7be4365dde55bb"
+    },
+    {
+        "path":  "Juji/SearchView.swift",
+        "bytes":  2668,
+        "SHA256":  "039d23724355839db2e274157b8da916efcdbd8a74395c027bd44e8091413576"
+    },
+    {
+        "path":  "Juji/SettingsView.swift",
+        "bytes":  21169,
+        "SHA256":  "8ca67b643d85b3b1acbeb8a6f6fdf1ac99a646abd267b2f289fb74510cd56ca4"
+    },
+    {
+        "path":  "Juji/Stats.swift",
+        "bytes":  12166,
+        "SHA256":  "2f21850f8bc650d94199f79d24a004f817093cc98f74413addadad987ec6b5fb"
+    },
+    {
+        "path":  "Juji/StatsView.swift",
+        "bytes":  15999,
+        "SHA256":  "a62421509ab25500028f226e768b719bc1445a6b7851258b0367e5c973201f5a"
+    },
+    {
+        "path":  "JujiTests/JujiTests.swift",
+        "bytes":  20511,
+        "SHA256":  "d58261a21e8dda35dde753804ee85d7004877c09fb57ab954c6a9e9e3ed7ec3b"
+    },
+    {
+        "path":  "JujiUITests/JujiUITests.swift",
+        "bytes":  5009,
+        "SHA256":  "a3b6edf0f2cf55c7570f0dac89d6a370f51e585f4f0c7b4e4e4bc552a61edad2"
+    },
+    {
+        "path":  "README.md",
+        "bytes":  1105,
+        "SHA256":  "4ded7518c3e2ee6c072ab10c0988c054165def28033a5e26dae5bdd06f4c476d"
+    },
+    {
+        "path":  "RELEASE-PREPARATION.md",
+        "bytes":  1608,
+        "SHA256":  "a6e97119e78822f04427aaf14578c4d6ab9b130d4e306c2e18e5f2ba4003272a"
+    },
+    {
+        "path":  "Verification/catalog-probes.json",
+        "bytes":  2454,
+        "SHA256":  "41ddca088d1075650ae86918b8878ddd49b285f610c1319f1ce2f635bfc177f6"
+    },
+    {
+        "path":  "Verification/codemagic-script-1.sh",
+        "bytes":  556,
+        "SHA256":  "a34005bd4257955593b859733f33cd0b1536db81741f0df72ece4e2521c9140a"
+    },
+    {
+        "path":  "Verification/codemagic-script-2.sh",
+        "bytes":  2237,
+        "SHA256":  "c75abf004cc66a97486893828aa87802d136527869c7d56e7686e09ab4583b92"
+    },
+    {
+        "path":  "Verification/Probe-Catalogs.ps1",
+        "bytes":  2002,
+        "SHA256":  "46f11c3423d0f9f01d7c9def19bbb17f5b44cb2a1921bf81fdc14d1bcd82bcf7"
+    },
+    {
+        "path":  "Verification/Probes.swift.disabled",
+        "bytes":  3602,
+        "SHA256":  "e5c53643f12fad1522bf7b37d5672e8f0dbb4caae405a2fa5e06650072f4228e"
+    },
+    {
+        "path":  "Verification/README.md",
+        "bytes":  900,
+        "SHA256":  "09afb4aaf70bb09ba77810edf16ecacb3ef042cb0c9be3a6d3189351f5d0df02"
+    },
+    {
+        "path":  "Verification/source-checks.txt",
+        "bytes":  5002,
+        "SHA256":  "a7a325a116144b41b2111355d01ce61caad00cdd0bcf5d40f6d21bf6a3555e15"
+    },
+    {
+        "path":  "Verification/Verify-Source.ps1",
+        "bytes":  4532,
+        "SHA256":  "529e99dfa024f73f7ecfa3369d9bf8df2299f7d77dc7fd20cbfcbcfb7087a03f"
+    },
+    {
+        "path":  "Verification/workflow-shell-checks.txt",
+        "bytes":  143,
+        "SHA256":  "094f1b68e5336643c3f7fe0f59a3341ff8c74658653509458d4f18395ba4248e"
+    },
+    {
+        "path":  "橘记移交Codex.md",
+        "bytes":  14824,
+        "SHA256":  "e6d8a1c5688b050f25795580964e5b1ec4006eb5618e0190ee0ced5c2265c87d"
+    },
+    {
+        "path":  "修改说明-0.5.0.md",
+        "bytes":  15207,
+        "SHA256":  "b72dc8e1dc4eee90db27b2bccf4ce5c93c61ea0e5f70b292057d8ea3ddc13c7f"
+    },
+    {
+        "path":  "修改说明-0.5.1.md",
+        "bytes":  16181,
+        "SHA256":  "9ccd9d8bc112adfd634f7256d1eb0b4ff1fa8415c88fc947e01ec5e9ce131491"
+    },
+    {
+        "path":  "需求规格.md",
+        "bytes":  15150,
+        "SHA256":  "231001267fc36c561d9dc320aaddce08e5633ef6c13f31020bb0a8ae71a32efc"
+    }
+]

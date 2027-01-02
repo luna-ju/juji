@@ -9,6 +9,10 @@ import LocalAuthentication
 final class NoteStore: ObservableObject {
     @Published var notes: [Note] = []
     @Published var tags: [Tag] = []
+    @Published private(set) var mediaLibrary = MediaLibrary()
+    @Published private(set) var mediaLoadError: String?
+    var mediaRecords: [MediaRecord] { mediaLibrary.records }
+    var mediaURL: URL { documentsURL.appendingPathComponent(MediaFile.filename) }
     /// c 路恢复：onOpenURL 收到外部分享文件后的提示（ContentView 弹窗）。
     @Published var incomingBackupNotice: String?
     @Published var incomingBackupURL: URL?
@@ -78,6 +82,7 @@ final class NoteStore: ObservableObject {
 
     private func load() {
         guard !recoveryBlocked else { return }
+        loadMedia()
         loadStats()
         guard let data = try? Data(contentsOf: libraryURL) else { return }
         let decoder = JSONDecoder()
@@ -321,6 +326,7 @@ final class NoteStore: ObservableObject {
         privateSaveTask?.cancel()
         try persistNormalLibrary(NoteLibrary(notes: notes.filter { !$0.isEmptyContent }, tags: tags))
         try persistStatsNow()
+        try saveMediaLibrary()
         if privateLoaded && !savePrivateNow() {
             throw PrivateVaultError.writeFailed(privateSaveError ?? "私密写入失败")
         }
@@ -331,6 +337,7 @@ final class NoteStore: ObservableObject {
         let lib = NoteLibrary(notes: notes.filter { !$0.isEmptyContent }, tags: tags)
         try? persistNormalLibrary(lib)
         saveStatsNow()
+        try? saveMediaLibrary()
     }
 
     private func persistNormalLibrary(_ lib: NoteLibrary) throws {
@@ -634,6 +641,7 @@ final class NoteStore: ObservableObject {
 
     /// 私密 → 普通（只能在已解锁状态操作）。
     func transferToNormal(id: UUID) -> String? {
+        if privateNote(id: id)?.mediaRecord != nil { return transferMediaToNormal(id: id) }
         guard privateLoaded, let note = privateNote(id: id) else {
             return "私密笔记未解锁，不能转出。"
         }
@@ -757,7 +765,7 @@ final class NoteStore: ObservableObject {
         if FileManager.default.fileExists(atPath: privateURL.path) && !privateLoaded {
             return "私密笔记尚未解锁，无法确认图片归属，已跳过清理。先到私密页解锁后再清理。"
         }
-        let known = Set(notes.map { $0.id.uuidString } + privateNotes.map { $0.id.uuidString })
+        let known = Set(notes.map { $0.id.uuidString } + privateNotes.map { $0.id.uuidString } + mediaRecords.map { $0.id.uuidString })
         let fm = FileManager.default
         let dirs = (try? fm.contentsOfDirectory(at: imagesRootURL, includingPropertiesForKeys: nil)) ?? []
         var removed = 0
@@ -772,7 +780,8 @@ final class NoteStore: ObservableObject {
     }
 
     func canReadImage(noteID: UUID) -> Bool {
-        notes.contains { $0.id == noteID } || (privateLoaded && privateNotes.contains { $0.id == noteID })
+        notes.contains { $0.id == noteID } || mediaRecords.contains { $0.id == noteID }
+            || (privateLoaded && privateNotes.contains { $0.id == noteID })
     }
 
     func imageData(noteID: UUID, name: String) throws -> Data {
@@ -882,6 +891,180 @@ final class ThumbnailCache {
 
 
 extension NoteStore {
+    private func loadMedia() {
+        guard FileManager.default.fileExists(atPath: mediaURL.path) else {
+            mediaLibrary = MediaLibrary(); mediaLoadError = nil; return
+        }
+        do {
+            let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
+            let library = try decoder.decode(MediaLibrary.self, from: Data(contentsOf: mediaURL))
+            guard library.isValid else { throw PrivateVaultError.badFormat }
+            mediaLibrary = library; mediaLoadError = nil
+        } catch { mediaLoadError = "书影数据未能读取，已停止写入原文件：\(error.localizedDescription)" }
+    }
+
+    private func writeMediaLibrary(_ library: MediaLibrary) throws {
+        guard !recoveryBlocked, mediaLoadError == nil, library.isValid else { throw PrivateVaultError.badFormat }
+        let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .iso8601; encoder.outputFormatting = [.sortedKeys]
+        try encoder.encode(library).write(to: mediaURL, options: [.atomic])
+    }
+
+    func saveMediaLibrary() throws { try writeMediaLibrary(mediaLibrary) }
+
+    func setMediaAutoDiary(_ enabled: Bool) throws {
+        var library = mediaLibrary; library.autoDiary = enabled
+        try writeMediaLibrary(library); mediaLibrary = library
+    }
+
+    func mediaRecord(id: UUID, scope: NoteScope = .normal) -> MediaRecord? {
+        scope == .normal ? mediaRecords.first { $0.id == id } : privateNote(id: id)?.mediaRecord
+    }
+
+    /// 编辑完成显式提交，封面先写新文件；旧封面等元数据成功后再移除。
+    func saveMediaRecord(_ draft: MediaRecord, coverJPEG: Data? = nil, scope: NoteScope = .normal) throws {
+        guard draft.isValid, !recoveryBlocked else { throw PrivateVaultError.badFormat }
+        guard !notes.contains(where: { $0.id == draft.id }) else { throw PrivateVaultError.badFormat }
+        if scope == .normal, privateLoaded, privateNotes.contains(where: { $0.id == draft.id }) {
+            throw PrivateVaultError.writeFailed("私密仍有同 ID 副本，请先完成转移再编辑")
+        }
+        if scope == .privateNote, mediaRecords.contains(where: { $0.id == draft.id }) {
+            throw PrivateVaultError.writeFailed("普通书影仍有同 ID 副本，请先完成转移再编辑")
+        }
+        var record = draft; record.updatedAt = Date()
+        let previous = mediaRecord(id: record.id, scope: scope)
+        // 日记落盘失败后的编辑草稿可能没有最新关联信息，不能抹掉稳定 ID。
+        if let previous {
+            record.linkedNoteID = previous.linkedNoteID
+            record.completionNotePending = previous.completionNotePending
+        }
+        if let coverJPEG {
+            let name = UUID().uuidString + ".jpg"
+            try FileManager.default.createDirectory(at: imageDir(noteID: record.id), withIntermediateDirectories: true)
+            let payload: Data
+            if scope == .privateNote {
+                guard privateLoaded else { throw PrivateVaultError.keyMissing }
+                payload = try PrivateVault.encryptImage(coverJPEG, identity: "\(record.id.uuidString)/\(name)")
+            } else { payload = coverJPEG }
+            try payload.write(to: imageURL(noteID: record.id, name: name), options: [.atomic, .completeFileProtection])
+            record.coverName = name
+        }
+        do {
+            if scope == .privateNote {
+                guard privateLoaded, let index = privateNotes.firstIndex(where: { $0.id == record.id }) else { throw PrivateVaultError.keyMissing }
+                let original = privateNotes[index]
+                privateNotes[index] = noteForMedia(record)
+                guard savePrivateNow() else {
+                    privateNotes[index] = original
+                    throw PrivateVaultError.writeFailed(privateSaveError ?? "私密书影未保存")
+                }
+            } else {
+                var library = mediaLibrary
+                if let index = library.records.firstIndex(where: { $0.id == record.id }) { library.records[index] = record }
+                else { library.records.insert(record, at: 0) }
+                try writeMediaLibrary(library); mediaLibrary = library
+            }
+        } catch {
+            if coverJPEG != nil, let name = record.coverName { try? FileManager.default.removeItem(at: imageURL(noteID: record.id, name: name)) }
+            throw error
+        }
+        if let old = previous?.coverName, old != record.coverName { deleteImage(noteID: record.id, name: old) }
+        if scope == .normal && mediaLibrary.autoDiary && record.status == .finished
+            && (record.linkedNoteID == nil || record.completionNotePending == true) {
+            try createCompletionNote(for: record)
+        }
+    }
+
+    private func createCompletionNote(for record: MediaRecord) throws {
+        // 先持久化稳定 ID 与 pending；笔记落盘失败时下次保存沿用同 ID 重试。
+        let noteID = record.linkedNoteID ?? UUID()
+        var linked = record; linked.linkedNoteID = noteID; linked.completionNotePending = true
+        var library = mediaLibrary
+        guard let index = library.records.firstIndex(where: { $0.id == record.id }) else { return }
+        library.records[index] = linked
+        try writeMediaLibrary(library); mediaLibrary = library
+        if !notes.contains(where: { $0.id == noteID }) {
+            let empty = Note(id: noteID)
+            var note = empty
+            var textRecord = record; textRecord.coverName = nil
+            note.body = textRecord.markdown(); note.isDiary = true
+            note.diaryDate = record.finishDate ?? Date()
+            try persistNormalLibrary(NoteLibrary(notes: [note] + notes.filter { !$0.isEmptyContent }, tags: tags))
+            notes.insert(note, at: 0)
+            recordStats(old: empty, new: note)
+        }
+        try persistStatsNow()
+        library = mediaLibrary
+        library.records[index].completionNotePending = false
+        try writeMediaLibrary(library); mediaLibrary = library
+    }
+
+    private func noteForMedia(_ record: MediaRecord) -> Note {
+        var note = Note(id: record.id, createdAt: record.createdAt)
+        note.title = "\(record.kind.title) · \(record.title)"
+        note.body = record.markdown(); note.updatedAt = record.updatedAt
+        note.imageNames = record.imageNames; note.mediaRecord = record
+        return note
+    }
+
+    func deleteMediaRecord(id: UUID) throws {
+        var library = mediaLibrary; library.records.removeAll { $0.id == id }
+        try writeMediaLibrary(library); mediaLibrary = library
+        // 如果转入私密曾中断，保留可能仍被私密副本引用的图片，交孤儿清理处理。
+        if !FileManager.default.fileExists(atPath: privateURL.path) {
+            try? FileManager.default.removeItem(at: imageDir(noteID: id))
+        }
+        ThumbnailCache.shared.removeAll()
+    }
+
+    func transferMediaToPrivate(id: UUID) throws {
+        guard let record = mediaRecord(id: id), !recoveryBlocked else { throw PrivateVaultError.badFormat }
+        guard mediaLoadError == nil else { throw PrivateVaultError.badFormat }
+        if isPrivateUnlocked && !privateLoaded {
+            throw PrivateVaultError.writeFailed(privateLoadError ?? "私密解密未完成，不能转入")
+        }
+        if let linked = record.linkedNoteID, notes.contains(where: { $0.id == linked }) {
+            if let message = transferToPrivate(id: linked) { throw PrivateVaultError.writeFailed(message) }
+        }
+        var secrets: [Note]
+        if privateLoaded { secrets = privateNotes }
+        else { secrets = try PrivateVault.loadNotes(from: privateURL) }
+        if let existing = secrets.first(where: { $0.id == id }) {
+            guard existing.mediaRecord?.id == record.id, existing.body == record.markdown() else {
+                throw PrivateVaultError.writeFailed("私密存在不同内容的同 ID 记录，请先核对")
+            }
+        } else { secrets.insert(noteForMedia(record), at: 0) }
+        try PrivateVault.saveNotes(secrets.filter { !$0.isEmptyContent }, to: privateURL)
+        try PrivateVault.encryptImages(for: [noteForMedia(record)], root: imagesRootURL)
+        if privateLoaded { privateNotes = secrets }
+        var library = mediaLibrary; library.records.removeAll { $0.id == id }
+        try writeMediaLibrary(library); mediaLibrary = library
+        ThumbnailCache.shared.removeAll()
+    }
+
+    private func transferMediaToNormal(id: UUID) -> String? {
+        guard privateLoaded, let note = privateNote(id: id), let record = note.mediaRecord else { return "请先解锁" }
+        if let existing = mediaRecord(id: id), !matchesStoredNote(noteForMedia(existing), noteForMedia(record)) {
+            return "书影页已有同 ID 的不同内容，请先核对"
+        }
+        do {
+            for name in note.imageNames { _ = try imageData(noteID: id, name: name) }
+            var library = mediaLibrary
+            if !library.records.contains(where: { $0.id == id }) { library.records.insert(record, at: 0) }
+            try writeMediaLibrary(library); mediaLibrary = library
+            privateNotes.removeAll { $0.id == id }
+            guard savePrivateNow() else {
+                privateNotes.insert(note, at: 0)
+                throw PrivateVaultError.writeFailed("普通副本已保存，私密副本移除失败，已保留两边")
+            }
+            if let name = record.coverName {
+                let plain = try imageData(noteID: id, name: name)
+                try plain.write(to: imageURL(noteID: id, name: name), options: [.atomic])
+            }
+            ThumbnailCache.shared.removeAll()
+            return nil
+        } catch { return error.localizedDescription }
+    }
+
     /// 备份恢复后重新加载普通数据与统计，私密强制锁定。
     func reloadAfterRestore() {
         lockPrivate()
@@ -893,6 +1076,8 @@ extension NoteStore {
         noteContributions = []
         attributionVersion = 2
         hasUnattributedHistory = false
+        mediaLibrary = MediaLibrary()
+        mediaLoadError = nil
         load()
     }
 }

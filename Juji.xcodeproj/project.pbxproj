@@ -22,7 +22,15 @@
 		BB000000000000000000001E /* Stats.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000034 /* Stats.swift */; };
 		BB000000000000000000001F /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000035 /* StatsView.swift */; };
 		BB0000000000000000000020 /* ExportBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000036 /* ExportBackup.swift */; };
+		DD000000000000000000000A /* MediaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000000000000000000001E /* MediaModels.swift */; };
+		DD000000000000000000000B /* MediaCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000000000000000000001F /* MediaCatalog.swift */; };
+		DD000000000000000000000C /* MediaViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000020 /* MediaViews.swift */; };
+		DD000000000000000000000D /* CatalogViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000021 /* CatalogViews.swift */; };
+		DD000000000000000000000E /* MediaSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000022 /* MediaSharing.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		BB0000000000000000000021 /* JujiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JujiApp.swift; sourceTree = "<group>"; };
@@ -42,6 +50,11 @@
 		BB0000000000000000000034 /* Stats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stats.swift; sourceTree = "<group>"; };
 		BB0000000000000000000035 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
 		BB0000000000000000000036 /* ExportBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportBackup.swift; sourceTree = "<group>"; };
+		DD000000000000000000001E /* MediaModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaModels.swift; sourceTree = "<group>"; };
+		DD000000000000000000001F /* MediaCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaCatalog.swift; sourceTree = "<group>"; };
+		DD0000000000000000000020 /* MediaViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaViews.swift; sourceTree = "<group>"; };
+		DD0000000000000000000021 /* CatalogViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogViews.swift; sourceTree = "<group>"; };
+		DD0000000000000000000022 /* MediaSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSharing.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,6 +80,11 @@
 			isa = PBXGroup;
 			children = (
 				BB0000000000000000000021 /* JujiApp.swift */,
+				DD0000000000000000000022 /* MediaSharing.swift */,
+				DD0000000000000000000021 /* CatalogViews.swift */,
+				DD0000000000000000000020 /* MediaViews.swift */,
+				DD000000000000000000001F /* MediaCatalog.swift */,
+				DD000000000000000000001E /* MediaModels.swift */,
 				BB0000000000000000000022 /* ContentView.swift */,
 				BB0000000000000000000025 /* SettingsView.swift */,
 				BB0000000000000000000027 /* GlassStyle.swift */,
@@ -166,6 +184,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB0000000000000000000011 /* JujiApp.swift in Sources */,
+				DD000000000000000000000E /* MediaSharing.swift in Sources */,
+				DD000000000000000000000D /* CatalogViews.swift in Sources */,
+				DD000000000000000000000C /* MediaViews.swift in Sources */,
+				DD000000000000000000000B /* MediaCatalog.swift in Sources */,
+				DD000000000000000000000A /* MediaModels.swift in Sources */,
 				BB0000000000000000000012 /* ContentView.swift in Sources */,
 				BB0000000000000000000014 /* SettingsView.swift in Sources */,
 				BB0000000000000000000016 /* GlassStyle.swift in Sources */,
@@ -183,6 +206,9 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		BB0000000000000000000081 /* Debug */ = {
@@ -211,8 +237,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ENABLE_TESTABILITY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Juji/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "橘记";
@@ -226,7 +253,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.5.0;
+				MARKETING_VERSION = 0.5.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.juji;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -240,7 +267,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Juji/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "橘记";
@@ -254,7 +281,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.5.0;
+				MARKETING_VERSION = 0.5.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.juji;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

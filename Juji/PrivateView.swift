@@ -80,7 +80,9 @@ struct PrivateView: View {
                 }
             }
             .navigationDestination(for: UUID.self) { id in
-                NoteEditorView(noteID: id, scope: .privateNote)
+                if let record = store.privateNote(id: id)?.mediaRecord {
+                    MediaEditorView(record: record, scope: .privateNote)
+                } else { NoteEditorView(noteID: id, scope: .privateNote) }
             }
             .onChange(of: store.isPrivateUnlocked) { _, unlocked in
                 if !unlocked { path = [] }
@@ -101,7 +103,7 @@ struct PrivateView: View {
                     pendingTransferOutID = nil
                 }
             } message: {
-                Text("转回后这篇会出现在普通笔记列表，不再加密存储。")
+                Text("转回后，笔记进入普通笔记页，书影进入书影页，不再加密存储。")
             }
             .alert("操作未完成", isPresented: Binding(
                 get: { transferError != nil },
@@ -304,11 +306,12 @@ struct PrivateView: View {
             Image(systemName: "plus")
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(.blue)
-                .frame(width: 56, height: 56)
-                .solidFloating(in: Circle())
+                .frame(width: 42, height: 42)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .tint(.blue)
         .accessibilityLabel("新建私密笔记")
     }
 

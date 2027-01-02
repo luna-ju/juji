@@ -1,38 +1,95 @@
-PASS Main Bundle ID retained
-PASS Probe excluded from build target
-PASS Version 0.5.0
-PASS Three distinct source build phases
-PASS Test sources excluded from App source phase
-PASS Unit tests included in test phase
-PASS UI tests included in test phase
-PASS Balanced structural tokens: ContentView.swift
-PASS Balanced structural tokens: ExportBackup.swift
-PASS Balanced structural tokens: GlassStyle.swift
-PASS Balanced structural tokens: JujiApp.swift
-PASS Balanced structural tokens: Models.swift
-PASS Balanced structural tokens: NoteEditorView.swift
-PASS Balanced structural tokens: NoteStore.swift
-PASS Balanced structural tokens: NotesView.swift
-PASS Balanced structural tokens: PrivateVault.swift
-PASS Balanced structural tokens: PrivateView.swift
-PASS Balanced structural tokens: Probes.swift
-PASS Balanced structural tokens: SearchView.swift
-PASS Balanced structural tokens: SettingsView.swift
-PASS Balanced structural tokens: Stats.swift
-PASS Balanced structural tokens: StatsView.swift
-PASS Balanced structural tokens: JujiTests.swift
-PASS Balanced structural tokens: JujiUITests.swift
-PASS XML parse: Info.plist
-PASS XML parse: Juji.xcscheme
-PASS Asset JSON parse: Assets.xcassets
-PASS Asset JSON parse: AppIcon.appiconset
-PASS Restore picker uses attached controller, copy mode, dismissal completion
-PASS Picker cancellation callback present
-PASS Picker selection callback present
-PASS Encrypted-image backup version declared
-PASS Simulator compilation precedes recording
-PASS Recording does not include recompilation
-PASS Fixed recording sleep removed
-Unit test functions: 21 (not executed here)
-UI test functions: 4 (not executed here)
-Completed 35 source checks. Xcode build and XCTest still required.
+﻿PASS Bundle ID unchanged
+PASS Version 0.5.1 build 14
+PASS No test or probe targets in project
+PASS Project object IDs unique
+PASS Project reference resolves: BB0000000000000000000011
+PASS Project reference resolves: BB0000000000000000000021
+PASS Project reference resolves: BB0000000000000000000012
+PASS Project reference resolves: BB0000000000000000000022
+PASS Project reference resolves: BB0000000000000000000014
+PASS Project reference resolves: BB0000000000000000000025
+PASS Project reference resolves: BB0000000000000000000016
+PASS Project reference resolves: BB0000000000000000000027
+PASS Project reference resolves: BB0000000000000000000013
+PASS Project reference resolves: BB0000000000000000000023
+PASS Project reference resolves: BB0000000000000000000017
+PASS Project reference resolves: BB000000000000000000002A
+PASS Project reference resolves: BB0000000000000000000018
+PASS Project reference resolves: BB000000000000000000002B
+PASS Project reference resolves: BB0000000000000000000019
+PASS Project reference resolves: BB000000000000000000002C
+PASS Project reference resolves: BB000000000000000000001A
+PASS Project reference resolves: BB000000000000000000002D
+PASS Project reference resolves: BB000000000000000000001B
+PASS Project reference resolves: BB000000000000000000002E
+PASS Project reference resolves: BB000000000000000000001C
+PASS Project reference resolves: BB000000000000000000002F
+PASS Project reference resolves: BB000000000000000000001D
+PASS Project reference resolves: BB0000000000000000000033
+PASS Project reference resolves: BB000000000000000000001E
+PASS Project reference resolves: BB0000000000000000000034
+PASS Project reference resolves: BB000000000000000000001F
+PASS Project reference resolves: BB0000000000000000000035
+PASS Project reference resolves: BB0000000000000000000020
+PASS Project reference resolves: BB0000000000000000000036
+PASS Project reference resolves: DD000000000000000000000A
+PASS Project reference resolves: DD000000000000000000001E
+PASS Project reference resolves: DD000000000000000000000B
+PASS Project reference resolves: DD000000000000000000001F
+PASS Project reference resolves: DD000000000000000000000C
+PASS Project reference resolves: DD0000000000000000000020
+PASS Project reference resolves: DD000000000000000000000D
+PASS Project reference resolves: DD0000000000000000000021
+PASS Project reference resolves: DD000000000000000000000E
+PASS Project reference resolves: DD0000000000000000000022
+PASS Project reference resolves: BB0000000000000000000029
+PASS Project reference resolves: BB0000000000000000000024
+PASS Project reference resolves: BB0000000000000000000031
+PASS Project reference resolves: BB0000000000000000000041
+PASS Project reference resolves: BB0000000000000000000042
+PASS Project reference resolves: BB0000000000000000000043
+PASS Project reference resolves: BB0000000000000000000051
+PASS Project reference resolves: BB0000000000000000000062
+PASS Project reference resolves: BB0000000000000000000071
+PASS Project reference resolves: BB0000000000000000000072
+PASS Project reference resolves: BB0000000000000000000052
+PASS Project reference resolves: BB0000000000000000000061
+PASS Project reference resolves: BB0000000000000000000081
+PASS Project reference resolves: BB0000000000000000000082
+PASS Project reference resolves: BB0000000000000000000083
+PASS Project reference resolves: BB0000000000000000000084
+PASS Only App source phase remains
+PASS All App Swift files mapped once
+PASS App source mapped: CatalogViews.swift
+PASS App source mapped: ContentView.swift
+PASS App source mapped: ExportBackup.swift
+PASS App source mapped: GlassStyle.swift
+PASS App source mapped: JujiApp.swift
+PASS App source mapped: MediaCatalog.swift
+PASS App source mapped: MediaModels.swift
+PASS App source mapped: MediaSharing.swift
+PASS App source mapped: MediaViews.swift
+PASS App source mapped: Models.swift
+PASS App source mapped: NoteEditorView.swift
+PASS App source mapped: NoteStore.swift
+PASS App source mapped: NotesView.swift
+PASS App source mapped: PrivateVault.swift
+PASS App source mapped: PrivateView.swift
+PASS App source mapped: SearchView.swift
+PASS App source mapped: SettingsView.swift
+PASS App source mapped: Stats.swift
+PASS App source mapped: StatsView.swift
+PASS XML readable: Info.plist
+PASS XML readable: Juji.xcscheme
+PASS Asset JSON readable: Assets.xcassets
+PASS Asset JSON readable: AppIcon.appiconset
+PASS Scheme has no tests
+PASS Codemagic only packages App
+PASS GitHub workflows disabled
+PASS Backup writes v3 and accepts v1-v3
+PASS Restore lifecycle no longer ends at disappearance or delay
+PASS Late selection and request identity guards present
+PASS Unverified providers not enabled by default
+PASS All nine probe failures preserved with no fabricated HTTP result
+PASS Share image slogan removed
+Completed 94 static file checks. Swift compile, device behavior and network APIs remain unverified. Automatic tests disabled.

@@ -236,7 +236,7 @@ enum BackupPackage {
         decoder.dateDecodingStrategy = .iso8601
         guard let raw = byPath["manifest.json"],
               let manifest = try? decoder.decode(BackupManifest.self, from: raw),
-              manifest.app == "juji", (1...2).contains(manifest.formatVersion),
+              manifest.app == "juji", (1...3).contains(manifest.formatVersion),
               let notesData = byPath["notes.json"],
               let library = try? decoder.decode(NoteLibrary.self, from: notesData),
               Set(library.notes.map(\.id)).count == library.notes.count else {
@@ -251,6 +251,17 @@ enum BackupPackage {
             }
         }
         if let stats = byPath["stats.json"] { _ = try decoder.decode(StatsFile.self, from: stats) }
+        if let data = byPath[MediaFile.filename] {
+            let media = try decoder.decode(MediaLibrary.self, from: data)
+            guard media.isValid, Set(library.notes.map(\.id)).isDisjoint(with: Set(media.records.map(\.id))) else {
+                throw ZipArchive.ZipError.corrupt("media.json")
+            }
+            for record in media.records {
+                for name in record.imageNames where byPath["images/\(record.id.uuidString)/\(name)"] == nil {
+                    throw ZipArchive.ZipError.corrupt("书影封面缺失")
+                }
+            }
+        } else if manifest.formatVersion >= 3 { throw ZipArchive.ZipError.corrupt("media.json 缺失") }
         if manifest.includesPrivate && byPath["private.json.enc"] == nil {
             throw ZipArchive.ZipError.corrupt("private.json.enc 缺失")
         }
@@ -291,6 +302,7 @@ extension NoteStore {
     /// 全量导出 zip：每篇一个 .md + images/ 图片文件夹。
     /// scope=.normal 默认不含私密；scope=.privateNote 调用方必须已面容解锁并警告过。
     func exportAllMarkdownZip(scope: NoteScope) -> URL? {
+        guard scope != .normal || mediaLoadError == nil else { return nil }
         let source = (scope == .privateNote ? sortedPrivateNotes : sortedNotes)
             .filter { !$0.isEmptyContent }
         var entries: [ZipArchive.Entry] = []
@@ -304,8 +316,16 @@ extension NoteStore {
             entries.append(.init(path: name,
                                  data: Data(MarkdownExporter.markdown(for: note, tags: tags).utf8)))
             for imageName in note.imageNames {
-                if let data = try? imageData(noteID: note.id, name: imageName) {
-                    entries.append(.init(path: "images/\(note.id.uuidString)/\(imageName)", data: data))
+                guard let data = try? imageData(noteID: note.id, name: imageName) else { return nil }
+                entries.append(.init(path: "images/\(note.id.uuidString)/\(imageName)", data: data))
+            }
+        }
+        if scope == .normal {
+            for record in mediaRecords {
+                entries.append(.init(path: "书影/\(record.id.uuidString).md", data: Data(record.markdown().utf8)))
+                for name in record.imageNames {
+                    guard let data = try? imageData(noteID: record.id, name: name) else { return nil }
+                    entries.append(.init(path: "书影/images/\(record.id.uuidString)/\(name)", data: data))
                 }
             }
         }
@@ -338,6 +358,8 @@ extension NoteStore {
         if let data = try? Data(contentsOf: statsURL) {
             entries.append(.init(path: "stats.json", data: data))
         }
+        guard let mediaData = try? Data(contentsOf: mediaURL) else { return nil }
+        entries.append(.init(path: MediaFile.filename, data: mediaData))
         let avatarURL = documentsURL.appendingPathComponent("avatar.jpg")
         if let data = try? Data(contentsOf: avatarURL) {
             entries.append(.init(path: "avatar.jpg", data: data))
@@ -347,7 +369,10 @@ extension NoteStore {
         catch { return nil }
         var imagePaths = Set<String>()
         let privateIDs = Set(secretNotes.map(\.id))
-        for note in notes.filter({ !$0.isEmptyContent }) + secretNotes {
+        let mediaNotes = mediaRecords.map { record -> Note in
+            var note = Note(id: record.id); note.imageNames = record.imageNames; return note
+        }
+        for note in notes.filter({ !$0.isEmptyContent }) + secretNotes + mediaNotes {
             for name in note.imageNames {
                 let path = "images/\(note.id.uuidString)/\(name)"
                 guard imagePaths.insert(path).inserted else { continue }
@@ -369,7 +394,7 @@ extension NoteStore {
         }
         var manifest = BackupManifest(createdAt: Date(), includesPrivate: hasPrivate,
                                       noteCount: visibleNoteCount, imageCount: imageCount)
-        manifest.formatVersion = 2 // 新版可读 v1；旧版须拒绝，避免误读加密图片。
+        manifest.formatVersion = 3 // 新版可读 v1/v2；旧版拒绝，避免丢失书影资料。
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -401,7 +426,7 @@ extension NoteStore {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let manifest = try? decoder.decode(BackupManifest.self, from: manifestData),
-              manifest.app == "juji", (1...2).contains(manifest.formatVersion) else {
+              manifest.app == "juji", (1...3).contains(manifest.formatVersion) else {
             throw ZipArchive.ZipError.corrupt("manifest.json 不是橘记备份")
         }
         guard let notesData = byPath["notes.json"],
@@ -419,9 +444,22 @@ extension NoteStore {
         let stagedImages = staging.appendingPathComponent("images", isDirectory: true)
         try fm.createDirectory(at: stagedImages, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: staging) }
-        let ordinaryImagePaths = Set(incomingLibrary.notes.flatMap { note in
+        let incomingMedia: MediaLibrary
+        if let data = byPath[MediaFile.filename] { incomingMedia = try decoder.decode(MediaLibrary.self, from: data) }
+        else {
+            guard mediaLoadError == nil else { throw ZipArchive.ZipError.corrupt("现有书影资料未能读取，旧备份无法安全保留") }
+            incomingMedia = mediaLibrary
+        }
+        let noteIDs = Set(incomingLibrary.notes.map(\.id))
+        guard noteIDs.isDisjoint(with: Set(incomingMedia.records.map(\.id))) else { throw ZipArchive.ZipError.corrupt("书影与笔记 ID 冲突") }
+        var ordinaryImagePaths = Set(incomingLibrary.notes.flatMap { note in
             note.imageNames.map { "images/\(note.id.uuidString)/\($0)" }
         })
+        if byPath[MediaFile.filename] != nil {
+            for record in incomingMedia.records {
+                for name in record.imageNames { ordinaryImagePaths.insert("images/\(record.id.uuidString)/\(name)") }
+            }
+        }
         for entry in entries where entry.path.hasPrefix("images/") {
             // 旧 v1 “不含私密”包曾错误带上所有图片，忽略其中未被普通笔记引用的图片。
             if !manifest.includesPrivate && !ordinaryImagePaths.contains(entry.path) { continue }
@@ -430,13 +468,21 @@ extension NoteStore {
                                    withIntermediateDirectories: true)
             try entry.data.write(to: dest, options: [.atomic])
         }
+        if byPath[MediaFile.filename] == nil {
+            // v1/v2 备份没有书影字段：保留本机已有书影及封面，不能因旧包而删除新数据。
+            for record in mediaRecords where !record.imageNames.isEmpty {
+                let target = stagedImages.appendingPathComponent(record.id.uuidString, isDirectory: true)
+                if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+                try fm.copyItem(at: imageDir(noteID: record.id), to: target)
+            }
+        }
 
         // 不含私密的包必须同时保留现有私密图片。锁定时不猜私密 ID，
         // 保留所有不属于当前普通笔记的目录；若与传入普通笔记冲突则拒绝。
         if !manifest.includesPrivate, fm.fileExists(atPath: privateURL.path) {
-            let normalIDs = Set(notes.map { $0.id.uuidString })
+            let normalIDs = Set(notes.map { $0.id.uuidString } + mediaRecords.map { $0.id.uuidString })
             let incoming = try decoder.decode(NoteLibrary.self, from: notesData)
-            let incomingIDs = Set(incoming.notes.map { $0.id.uuidString })
+            let incomingIDs = Set(incoming.notes.map { $0.id.uuidString } + incomingMedia.records.map { $0.id.uuidString })
             let directories = (try? fm.contentsOfDirectory(at: imagesRootURL, includingPropertiesForKeys: nil)) ?? []
             for directory in directories where !normalIDs.contains(directory.lastPathComponent) {
                 guard !incomingIDs.contains(directory.lastPathComponent) else {
@@ -471,8 +517,14 @@ extension NoteStore {
             try stash(imagesRootURL, "images")
             try stash(privateURL, "private.json.enc")
             try stash(avatarURL, "avatar.jpg")
+            try stash(mediaURL, MediaFile.filename)
             stashedAll = true
             try notesData.write(to: libraryURL, options: [.atomic])
+            if let mediaData = byPath[MediaFile.filename] {
+                try mediaData.write(to: mediaURL, options: [.atomic])
+            } else if fm.fileExists(atPath: rollback.appendingPathComponent(MediaFile.filename).path) {
+                try fm.copyItem(at: rollback.appendingPathComponent(MediaFile.filename), to: mediaURL)
+            }
             if let statsData = byPath["stats.json"] {
                 try statsData.write(to: statsURL, options: [.atomic])
             }
@@ -490,7 +542,7 @@ extension NoteStore {
         } catch {
             // 回滚：清掉半成品，挪回原数据
             var rollbackFailed = false
-            for name in (stashedAll ? ["notes.json", "stats.json", "images", "private.json.enc", "avatar.jpg"] : moved) {
+            for name in (stashedAll ? ["notes.json", "stats.json", "images", "private.json.enc", "avatar.jpg", MediaFile.filename] : moved) {
                 let dest = documentsURL.appendingPathComponent(name)
                 let src = rollback.appendingPathComponent(name)
                 do {
@@ -511,7 +563,8 @@ extension NoteStore {
         }
         reloadAfterRestore()
 
-        var result = "恢复完成：普通笔记 \(visibleNoteCount) 篇。"
+        var result = "恢复完成：普通笔记 \(visibleNoteCount) 篇、书影 \(mediaRecords.count) 条。"
+        if byPath[MediaFile.filename] == nil { result += "旧包未含书影，已有书影资料已保留。" }
         if manifest.includesPrivate {
             result += "私密笔记已按加密文件恢复，需本机原密钥才能打开（同机恢复没问题，换机可能打不开）。"
         } else {
@@ -521,7 +574,7 @@ extension NoteStore {
     }
 }
 
-// MARK: - 恢复入口：从当前设置页的控制器呈现，不枚举宿主窗口
+// MARK: - 恢复入口：界面生命周期不再决定文件选择结果
 struct RestoreCandidate: Identifiable {
     let id = UUID()
     let url: URL
@@ -530,124 +583,121 @@ struct RestoreCandidate: Identifiable {
     var errorMessage: String? = nil
 }
 
+/// UIDocumentPicker 自动收起和 delegate 交付是两条独立事件流。
+/// 收起只能改变 UI 状态，不能取消一个尚可能交付文件的会话。
+struct RestoreSelectionGate {
+    enum Phase: Equatable { case waiting, dismissed, reading, ended }
+    private(set) var phase: Phase = .waiting
+    mutating func disappeared() { if phase == .waiting { phase = .dismissed } }
+    mutating func beginReading() -> Bool {
+        guard phase == .waiting || phase == .dismissed else { return false }
+        phase = .reading; return true
+    }
+    mutating func end() -> Bool {
+        guard phase != .ended else { return false }
+        phase = .ended; return true
+    }
+}
+
 struct BackupPickerPresenter: UIViewControllerRepresentable {
     let request: Int
     let onPick: (URL, String) -> Void
     let onStatus: (String) -> Void
+    var onEvent: (String) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeUIViewController(context: Context) -> UIViewController {
-        let controller = UIViewController()
-        controller.view.isHidden = true
+    func makeUIViewController(context: Context) -> RestoreHostController {
+        let controller = RestoreHostController()
+        controller.onReturn = { [weak coordinator = context.coordinator] in coordinator?.returnedToHost() }
         return controller
     }
-    func updateUIViewController(_ controller: UIViewController, context: Context) {
+    func updateUIViewController(_ controller: RestoreHostController, context: Context) {
         let coordinator = context.coordinator
-        coordinator.onPick = onPick
-        coordinator.onStatus = onStatus
+        coordinator.onPick = onPick; coordinator.onStatus = onStatus; coordinator.onEvent = onEvent
         guard request != coordinator.lastRequest else { return }
         coordinator.lastRequest = request
         guard request > 0 else { return }
-        DispatchQueue.main.async { [weak controller] in
-            if let controller { coordinator.open(from: controller) }
-        }
+        DispatchQueue.main.async { [weak controller] in if let controller { coordinator.open(from: controller) } }
     }
 
-    @MainActor
-    final class Coordinator: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
+    @MainActor final class Coordinator: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
         var lastRequest = 0
         var onPick: ((URL, String) -> Void)?
         var onStatus: ((String) -> Void)?
+        var onEvent: ((String) -> Void)?
         private var picker: UIDocumentPickerViewController?
-        private var completed = false
-        private var reading = false
-        private var pendingFinish: (() -> Void)?
+        private var gate = RestoreSelectionGate()
+        private var sessionID = UUID()
+        private var wasPresented = false
+        private var pending: (() -> Void)?
 
         func open(from controller: UIViewController) {
-            guard picker == nil else { return }
-            guard controller.viewIfLoaded?.window != nil else {
-                onStatus?("打不开文件选择器：设置页尚未显示，请重试。")
-                return
-            }
-            completed = false
-            // import/copy 模式把文件交由系统拷入沙盒，避免容器原位访问授权。
-            let picker = RestoreDocumentPicker(forOpeningContentTypes: [.item], asCopy: true)
+            guard gate.phase != .reading else { onStatus?("正在读取备份，请稍候。"); return }
+            if let picker, picker.presentingViewController != nil { return }
+            // 显式重选才使前一会话失效。旧异步文件读取不得串到新会话。
+            sessionID = UUID(); gate = RestoreSelectionGate(); pending = nil; wasPresented = false
+            guard controller.viewIfLoaded?.window != nil else { onStatus?("设置页尚未显示，请重试。"); return }
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
             picker.allowsMultipleSelection = true
+            picker.modalPresentationStyle = .fullScreen
             picker.delegate = self
-            picker.onClosed = { [weak self] in
-                guard let self else { return }
-                if self.pendingFinish != nil {
-                    DispatchQueue.main.async { self.deliverFinish() }
-                    return
-                }
-                guard !self.completed, !self.reading else { return }
-                self.completed = true
-                self.picker = nil
-                self.onStatus?("选择器已关闭但未返回文件，现有数据未改动；请重试。")
-            }
             self.picker = picker
-            onStatus?("正在打开文件选择器…")
+            onEvent?("present base UIDocumentPicker / copy / multiple / fullScreen")
             controller.present(picker, animated: true) { [weak self, weak picker] in
-                guard let self, let picker else { return }
-                if picker.presentingViewController != nil {
-                    picker.presentationController?.delegate = self
-                    self.onStatus?("请选择一份备份；取消会保留现有数据。")
-                } else {
-                    self.picker = nil
-                    self.onStatus?("文件选择器未能显示，请重试。")
-                }
+                guard let self, let picker, self.picker === picker else { return }
+                self.wasPresented = picker.presentingViewController != nil
+                picker.presentationController?.delegate = self
+                self.onEvent?("presented=\(self.wasPresented), delegateMatches=\(picker.delegate === self)")
+                self.onStatus?(self.wasPresented ? "请选择一份备份文件。" : "选择器未能显示；可在文件 App 中分享备份给橘记。")
             }
-            if picker.presentingViewController == nil && !picker.isBeingPresented {
-                self.picker = nil
-                onStatus?("文件选择器未能显示，请重试。")
+        }
+
+        func returnedToHost() {
+            guard wasPresented, picker?.presentingViewController == nil else { return }
+            disappeared()
+        }
+        func disappeared() {
+            gate.disappeared()
+            onEvent?("picker UI dismissed; phase=\(gate.phase)")
+            if gate.phase == .dismissed {
+                // 必须继续持有 delegate 和 picker，绝不能在这里 ended 或 picker=nil。
+                onStatus?("选择器已关闭，等待文件结果。若未出现确认，可从文件 App 分享备份给橘记。")
             }
         }
 
         private func finish(_ controller: UIDocumentPickerViewController, action: @escaping () -> Void) {
-            guard !completed else { return }
-            completed = true
-            reading = false
-            pendingFinish = action
-            let done = { [self] in deliverFinish() }
-            // 只等真实关闭完成；不使用猜测的 0.45 秒。
-            if controller.isBeingDismissed, let transition = controller.transitionCoordinator {
-                transition.animate(alongsideTransition: nil) { _ in done() }
-            } else if controller.presentingViewController != nil {
-                controller.dismiss(animated: true, completion: done)
-            } else {
-                done()
+            guard gate.end() else { return }
+            pending = action
+            let deliver = { [self] in
+                guard let action = pending else { return }
+                pending = nil; picker = nil; wasPresented = false
+                action()
             }
-        }
-
-        private func deliverFinish() {
-            guard let action = pendingFinish else { return }
-            pendingFinish = nil
-            picker = nil
-            action()
+            if controller.isBeingDismissed, let transition = controller.transitionCoordinator {
+                transition.animate(alongsideTransition: nil) { _ in deliver() }
+            } else if controller.presentingViewController != nil {
+                controller.dismiss(animated: true, completion: deliver)
+            } else { deliver() }
         }
 
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            guard !completed, !reading else { return }
+            guard picker === controller else { onEvent?("ignored stale controller callback"); return }
+            guard gate.beginReading() else { onEvent?("ignored duplicate callback"); return }
+            onEvent?("delegate selected count=\(urls.count)")
             guard urls.count == 1, let url = urls.first else {
-                finish(controller) { [weak self] in self?.onStatus?("请每次选择一份备份，现有数据未改动。") }
-                return
+                finish(controller) { [weak self] in self?.onStatus?("请每次选择一份备份，现有数据未改动。") }; return
             }
-            onStatus?("正在读取并校验所选文件…")
-            reading = true
-            // 保留 picker 直到取得自有副本；文件协调兼容第三方文件提供器。
+            onStatus?("正在读取并校验文件…")
+            let id = sessionID
             Task {
-                let result = await Task.detached(priority: .userInitiated) {
-                    Result { try BackupImport.copyToTemporary(url) }
-                }.value
-                if completed {
-                    if case .success(let local) = result { try? FileManager.default.removeItem(at: local) }
-                    return
+                let result = await Task.detached(priority: .userInitiated) { Result { try BackupImport.copyToTemporary(url) } }.value
+                guard sessionID == id, gate.phase == .reading else {
+                    if case .success(let local) = result { try? FileManager.default.removeItem(at: local) }; return
                 }
                 finish(controller) { [weak self] in
-                    guard let self else { return }
                     switch result {
-                    case .success(let local): self.onPick?(local, url.lastPathComponent)
-                    case .failure(let error): self.onStatus?("读取失败：\(error.localizedDescription)。现有数据未改动。")
+                    case .success(let local): self?.onPick?(local, url.lastPathComponent)
+                    case .failure(let error): self?.onStatus?("读取失败：\(error.localizedDescription)。可从文件 App 分享该备份恢复。")
                     }
                 }
             }
@@ -656,23 +706,18 @@ struct BackupPickerPresenter: UIViewControllerRepresentable {
             documentPicker(controller, didPickDocumentsAt: [url])
         }
         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            guard picker === controller, gate.phase != .reading else { return }
+            onEvent?("delegate cancelled")
             finish(controller) { [weak self] in self?.onStatus?("已取消恢复，现有数据未改动。") }
         }
-        func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-            // 选中后系统可能自行收起；已有文件回调时不能误判为取消。
-            guard !reading else { return }
-            guard let picker else { return }
-            documentPickerWasCancelled(picker)
-        }
+        func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { disappeared() }
     }
 }
 
-private final class RestoreDocumentPicker: UIDocumentPickerViewController {
-    var onClosed: (() -> Void)?
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        if isBeingDismissed || presentingViewController == nil { onClosed?() }
-    }
+final class RestoreHostController: UIViewController {
+    var onReturn: (() -> Void)?
+    override func loadView() { view = UIView(); view.backgroundColor = .clear }
+    override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); onReturn?() }
 }
 
 enum BackupImport {
